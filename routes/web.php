@@ -8,6 +8,7 @@ use App\Controllers\Admin\PermisoController;
 use App\Controllers\Admin\RolController;
 use App\Controllers\Admin\SubnivelEducacionController;
 use App\Controllers\Admin\TareaController;
+use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
@@ -153,6 +154,19 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [TipoPeriodoController::class, 'delete']);
         Route::post(':id/restore', [TipoPeriodoController::class, 'restore']);
         Route::post(':id/destroy', [TipoPeriodoController::class, 'destroy']);
+    });
+
+    // --- Módulo Tipos de Aporte ---
+    Route::group(['prefix' => 'tipos_aporte'], function () {
+        Route::get('/', [TipoAporteController::class, 'index']);
+        Route::get('create', [TipoAporteController::class, 'create']);
+        Route::get('wastebasket', [TipoAporteController::class, 'wastebasket']);
+        Route::post('/', [TipoAporteController::class, 'store']);
+        Route::get(':id/edit', [TipoAporteController::class, 'edit']);
+        Route::post(':id/update', [TipoAporteController::class, 'update']);
+        Route::post(':id/delete', [TipoAporteController::class, 'delete']);
+        Route::post(':id/restore', [TipoAporteController::class, 'restore']);
+        Route::post(':id/destroy', [TipoAporteController::class, 'destroy']);
     });
 });
 

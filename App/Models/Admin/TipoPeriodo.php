@@ -52,7 +52,7 @@ class TipoPeriodo extends Model
 
             $existe = $this->query($sql, $params, $types)->first();
             if ($existe) {
-                $this->errors['tp_slug'] = 'Este slug ya está registrado en otro tipo de periodo.';
+                $this->errors['slug'] = 'Este slug ya está registrado en otro tipo de periodo.';
             }
         }
 
