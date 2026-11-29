@@ -33,8 +33,8 @@ if (!isset($_SESSION['usuario_logueado']) || empty($_SESSION['id_periodo_lectivo
   exit;
 } else {
   // Recepción de las variables GET
-  $id_usuario = (int) encrypter::decrypt($_GET['id_usuario']);
-  $id_perfil = (int) $_GET["id_perfil"];
+  $id_usuario = (int) encrypter::decrypt($_GET['id_usuario'] ?? '');
+  $id_perfil  = (int) ($_GET['id_perfil'] ?? $_SESSION['id_perfil'] ?? 0);
 
   $db = new MySQL();
 
@@ -113,18 +113,26 @@ if (!isset($_SESSION['usuario_logueado']) || empty($_SESSION['id_periodo_lectivo
     $enlace = $_GET["enlace"];
     $titulo = $nombrePerfil;
   } else {
-    if (isset($_GET["id_menu"])) {
+    if (!empty($_GET["id_menu"])) {
+      $id_menu = (int) $_GET["id_menu"];
       $consulta = $db->consulta("SELECT mnu_texto, 
                                         mnu_enlace, 
                                         mnu_nivel 
                                    FROM sw_menu 
                                   WHERE mnu_publicado = 1 
-                                    AND id_menu = " . $_GET['id_menu']);
+                                    AND id_menu = $id_menu");
       $pagina = $db->fetch_assoc($consulta);
-      $titulo = $pagina["mnu_texto"];
-      $enlace = $pagina["mnu_enlace"];
-      $nivel = $pagina["mnu_nivel"];
-      $_SESSION['titulo_pagina'] = $titulo;
+      if ($pagina) {
+        $titulo = $pagina["mnu_texto"];
+        $enlace = $pagina["mnu_enlace"];
+        $nivel = $pagina["mnu_nivel"];
+        $_SESSION['titulo_pagina'] = $titulo;
+      } else {
+        $titulo = $nombrePerfil;
+        $enlace = "dashboard.php";
+        $nivel = 0;
+        $_SESSION['titulo_pagina'] = $titulo;
+      }
     } else {
       $titulo = $nombrePerfil;
       $enlace = "dashboard.php";

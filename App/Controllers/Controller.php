@@ -47,12 +47,25 @@ class Controller
         $idPerfil  = (int) ($_SESSION['id_perfil'] ?? 0);
         $idPeriodo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
+        // Asegurar el ID de usuario encriptado exactamente como lo espera admin.php (legacy)
+        $idUsuarioEnc = $_SESSION['id_usuario_enc'] ?? '';
+        if (empty($idUsuarioEnc) && $idUsuario > 0) {
+            $encrypterPath = dirname(__DIR__, 2) . '/legacy/scripts/clases/class.encrypter.php';
+            if (file_exists($encrypterPath)) {
+                require_once $encrypterPath;
+                $idUsuarioEnc = \encrypter::encrypt($idUsuario);
+                $_SESSION['id_usuario_enc'] = $idUsuarioEnc;
+            } else {
+                $idUsuarioEnc = base64_encode((string) $idUsuario);
+            }
+        }
+
         // 1. Usuario
         $usuario = $db->query(
             "SELECT p.primer_nombre, p.primer_apellido, u.us_foto 
-             FROM sw_usuario u 
-             INNER JOIN sw_persona p ON p.id_persona = u.persona_id 
-             WHERE u.id_usuario = ?",
+         FROM sw_usuario u 
+         INNER JOIN sw_persona p ON p.id_persona = u.persona_id 
+         WHERE u.id_usuario = ?",
             [$idUsuario],
             'i'
         )->first();
@@ -64,25 +77,25 @@ class Controller
         $perfil = $db->query("SELECT pe_nombre FROM sw_perfil WHERE id_perfil = ?", [$idPerfil], 'i')->first();
         $nombrePerfil = strtoupper($perfil['pe_nombre'] ?? '');
 
-        // 3. Periodo lectivo y Oferta educativa
+        // 3. Periodo lectivo y Subnivel de educación (migrado desde sw_ofertas_educativas)
         $periodo = $db->query(
-            "SELECT pl.*, oe.nombre AS oferta_nombre 
-             FROM sw_periodo_lectivo pl 
-             LEFT JOIN sw_ofertas_educativas oe ON oe.id = pl.oferta_educativa_id 
-             WHERE pl.id_periodo_lectivo = ?",
+            "SELECT pl.*, sn.nombre AS subnivel_nombre 
+         FROM sw_periodo_lectivo pl 
+         LEFT JOIN sw_sub_nivel_educacion sn ON sn.id = pl.subnivel_id 
+         WHERE pl.id_periodo_lectivo = ?",
             [$idPeriodo],
             'i'
         )->first();
 
         $aniosPeriodo = $periodo ? ($periodo['pe_anio_inicio'] . ' - ' . $periodo['pe_anio_fin']) : '';
-        $nombreOferta = $periodo['oferta_nombre'] ?? '';
+        $nombreOferta = $periodo['subnivel_nombre'] ?? '';
 
         // 4. Menú lateral dinámico desde sw_menu
         $menusPadre = $db->query(
             "SELECT m.* FROM sw_menu m 
-             INNER JOIN sw_menu_perfil mp ON m.id_menu = mp.id_menu 
-             WHERE mp.id_perfil = ? AND m.mnu_padre = 0 AND m.mnu_publicado = 1 
-             ORDER BY m.mnu_orden",
+         INNER JOIN sw_menu_perfil mp ON m.id_menu = mp.id_menu 
+         WHERE mp.id_perfil = ? AND m.mnu_padre = 0 AND m.mnu_publicado = 1 
+         ORDER BY m.mnu_orden",
             [$idPerfil],
             'i'
         )->get();
@@ -94,6 +107,7 @@ class Controller
                 'i'
             )->get();
         }
+        unset($menu); // Buena práctica tras iterar por referencia
 
         $assetBase = rtrim(str_replace(['\\', '/public'], ['/', ''], dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 
@@ -104,7 +118,7 @@ class Controller
             'aniosPeriodoLectivo'   => $aniosPeriodo,
             'nombreOfertaEducativa' => $nombreOferta,
             'menusSidebar'          => $menusPadre,
-            'idUsuarioEnc'          => $_SESSION['id_usuario_enc'] ?? base64_encode((string)$idUsuario),
+            'idUsuarioEnc'          => urlencode($idUsuarioEnc),
             'idPerfil'              => $idPerfil,
             'assetBase'             => $assetBase,
         ]);

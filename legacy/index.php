@@ -62,12 +62,12 @@ session_destroy(); // Destruye la sesión en el servidor
                 <span class="help-desk error" id="error-cboPeriodo">Debe seleccionar el periodo lectivo</span> 
             </div> 
             
-            <!-- <div class="form-group has-feedback"> 
+            <div class="form-group has-feedback"> 
                 <select class="form-control" id="cboPerfil" name="cboPerfil"> 
                     <option value="">Seleccione su perfil...</option> 
                 </select> 
                 <span class="help-desk error" id="error-cboPerfil">Debe seleccionar su perfil</span> 
-            </div>  -->
+            </div>
             
             <div class="row"> 
                 <div class="col-xs-12"> 

@@ -117,6 +117,12 @@ class Route
         // --- PUENTE LEGACY (Si no coincide con ninguna ruta moderna) ---
         $legacyBaseDir = dirname(__DIR__) . '/legacy';
         $targetPath = ($uri === '') ? 'index.php' : $uri;
+
+        // 🔥 BLINDAJE: Si se llamó a admin.php desde una subruta del MVC (ej. niveles-educacion/admin.php)
+        if (str_ends_with($targetPath, '/admin.php')) {
+            $targetPath = 'admin.php';
+        }
+        
         $legacyFile = $legacyBaseDir . '/' . $targetPath;
 
         if (is_dir($legacyFile)) {

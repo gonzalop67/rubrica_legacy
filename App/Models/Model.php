@@ -164,7 +164,12 @@ class Model
         } else {
             $this->query = $this->connection->query($sql);
             if (!$this->query) {
-                throw new \mysqli_sql_exception('Error en consulta directa: ' . $this->connection->error, $this->connection->errno);
+                $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
+                $caller = ($trace['file'] ?? 'desconocido') . ':' . ($trace['line'] ?? '?');
+                throw new \mysqli_sql_exception(
+                    "Error en consulta directa: {$this->connection->error} | Origen: {$caller} | SQL: {$sql}",
+                    $this->connection->errno
+                );
             }
         }
         return $this;

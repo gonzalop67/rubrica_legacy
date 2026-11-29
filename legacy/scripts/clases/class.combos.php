@@ -51,6 +51,52 @@ class selects extends MySQL
 		return $cadena;
 	}
 
+	function cargarPeriodosL2()
+	{
+		$meses_abrev = array(0, "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic");
+
+		// 1. Consultar los subniveles activos (no eliminados) ordenados por 'orden'
+		$sql = "SELECT id, nombre FROM sw_sub_nivel_educacion WHERE deleted_at IS NULL ORDER BY orden ASC";
+		$consulta = parent::consulta($sql);
+		$num_total_registros = parent::num_rows($consulta);
+		$cadena = "";
+
+		if ($num_total_registros > 0) {
+			while ($subnivel = parent::fetch_assoc($consulta)) {
+				$code = (int) $subnivel["id"];
+				$name = htmlspecialchars($subnivel["nombre"], ENT_QUOTES, 'UTF-8');
+
+				// 2. Consultar los periodos lectivos pertenecientes a este subnivel
+				$sqlPeriodos = "SELECT p.*, pe.pe_descripcion 
+                            FROM sw_periodo_lectivo p
+                            INNER JOIN sw_periodo_estado pe ON pe.id_periodo_estado = p.id_periodo_estado
+                            WHERE p.subnivel_id = $code 
+                            ORDER BY p.pe_fecha_inicio DESC";
+				$consulta2 = parent::consulta($sqlPeriodos);
+
+				// Solo dibujamos el <optgroup> si ese subnivel tiene periodos asociados
+				if (parent::num_rows($consulta2) > 0) {
+					$cadena .= "<optgroup label='$name'>\n";
+
+					while ($periodo_lectivo = parent::fetch_assoc($consulta2)) {
+						$code2 = $periodo_lectivo["id_periodo_lectivo"];
+						$fecha_inicial = explode("-", $periodo_lectivo["pe_fecha_inicio"]);
+						$fecha_final = explode("-", $periodo_lectivo["pe_fecha_fin"]);
+
+						$name2 = $meses_abrev[(int)$fecha_inicial[1]] . " " . $fecha_inicial[0] . " - "
+							. $meses_abrev[(int)$fecha_final[1]] . " " . $fecha_final[0]
+							. " [" . $periodo_lectivo["pe_descripcion"] . "]";
+
+						$cadena .= "<option value=\"$code2\">$name2</option>\n";
+					}
+
+					$cadena .= "</optgroup>\n";
+				}
+			}
+		}
+		return $cadena;
+	}
+
 	function cargarPeriodosLectivosVigentes()
 	{
 		$meses_abrev = array(0, "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic");

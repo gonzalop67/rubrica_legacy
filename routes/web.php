@@ -8,6 +8,7 @@ use App\Controllers\Admin\PermisoController;
 use App\Controllers\Admin\RolController;
 use App\Controllers\Admin\SubnivelEducacionController;
 use App\Controllers\Admin\TareaController;
+use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
 use Core\Route;
@@ -139,6 +140,19 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [SubnivelEducacionController::class, 'delete']);
         Route::post(':id/restore', [SubnivelEducacionController::class, 'restore']);
         Route::post(':id/destroy', [SubnivelEducacionController::class, 'destroy']);
+    });
+
+    // --- Módulo Tipos de Periodos ---
+    Route::group(['prefix' => 'tipos_periodo'], function () {
+        Route::get('/', [TipoPeriodoController::class, 'index']);
+        Route::get('create', [TipoPeriodoController::class, 'create']);
+        Route::get('wastebasket', [TipoPeriodoController::class, 'wastebasket']);
+        Route::post('/', [TipoPeriodoController::class, 'store']);
+        Route::get(':id/edit', [TipoPeriodoController::class, 'edit']);
+        Route::post(':id/update', [TipoPeriodoController::class, 'update']);
+        Route::post(':id/delete', [TipoPeriodoController::class, 'delete']);
+        Route::post(':id/restore', [TipoPeriodoController::class, 'restore']);
+        Route::post(':id/destroy', [TipoPeriodoController::class, 'destroy']);
     });
 });
 

@@ -7,12 +7,12 @@
     $assetBase = preg_replace('#/(public|admin|usuarios|vistas).*$#', '', $scriptDir);
     $assetBase = rtrim($assetBase, '/');
 
+    // Respaldo directo desde $_SESSION para evitar parámetros vacíos al volver a admin.php
+    $idUsuarioEnc = $idUsuarioEnc ?? ($_SESSION['id_usuario_enc'] ?? '');
+    $idPerfil     = $idPerfil ?? ($_SESSION['id_perfil'] ?? '');
+
     $avatar = !empty($_SESSION['us_avatar']) ? $_SESSION['us_avatar'] : 'default.png';
     $userImage = $assetBase . '/public/uploads/' . ltrim($avatar, '/');
-
-    /* echo '<pre style="background:#222; color:#0f0; padding:10px; position:relative; z-index:9999;">';
-    print_r($_SESSION);
-    echo '</pre>'; */
 @endphp
 
 <!DOCTYPE html>
