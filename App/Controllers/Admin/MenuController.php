@@ -213,12 +213,20 @@ class MenuController extends Controller
 
         try {
             $this->menuModel->beginTransaction();
-            $nuevoId = $this->menuModel->create($datos);
+            $this->menuModel->create($datos);
 
-            if ($nuevoId && $perfilId > 0) {
+            // Obtener el id_menu real generado por AUTO_INCREMENT en esta conexión
+            $resId = $this->menuModel->query("SELECT LAST_INSERT_ID() AS id")->first();
+            $nuevoId = (int) ($resId['id'] ?? 0);
+
+            if ($nuevoId <= 0) {
+                throw new \Exception("No se pudo obtener el ID del menú recién creado.");
+            }
+
+            if ($perfilId > 0) {
                 $this->menuModel->query(
                     "INSERT INTO sw_menu_perfil (id_perfil, id_menu) VALUES (?, ?)",
-                    [$perfilId, (int)$nuevoId],
+                    [$perfilId, $nuevoId],
                     'ii'
                 );
             }
