@@ -208,6 +208,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('icono').value = m.mnu_icono || '';
                 document.getElementById('padre_id').value = m.mnu_padre ?? 0;
 
+                // Cargar el estado activo/oculto en el formulario
+                const selectPublicado = document.getElementById('publicado');
+                if (selectPublicado) {
+                    selectPublicado.value = (String(m.mnu_publicado) === '0') ? '0' : '1';
+                }
+
                 if (previewIcono) {
                     previewIcono.className = m.mnu_icono || 'fa fa-question text-muted';
                 }

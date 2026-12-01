@@ -78,9 +78,24 @@ class usuarios extends MySQL
 		return json_encode($usuario);
 	}
 
-	function obtenerUsuario($id)
+	function obtenerUsuario(int $id)
 	{
-		$consulta = parent::consulta("SELECT id_usuario, us_nombres, us_fullname, DES_DECRYPT(us_password) AS us_password, us_foto FROM sw_usuario WHERE id_usuario = $id");
+		$sql = "SELECT 
+                u.*, 
+                CONCAT_WS(' ', p.primer_nombre, p.segundo_nombre) AS us_nombres,
+                CONCAT_WS(' ', p.primer_apellido, p.segundo_apellido) AS us_apellidos,
+				DES_DECRYPT(us_password) AS us_password,
+                p.nombre_corto,
+                p.nombre_completo,
+                p.genero
+				FROM sw_usuario u
+				INNER JOIN sw_persona p ON u.persona_id = p.id_persona
+				WHERE u.id_usuario = $id 
+				AND u.us_activo = 1 
+				AND u.deleted_at IS NULL;
+		";
+		// $consulta = parent::consulta("SELECT id_usuario, us_nombres, us_fullname, DES_DECRYPT(us_password) AS us_password, us_foto FROM sw_usuario WHERE id_usuario = $id");
+		$consulta = parent::consulta($sql);
 		return parent::fetch_object($consulta);
 	}
 

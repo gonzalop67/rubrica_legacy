@@ -9,7 +9,7 @@
 
     // Respaldo directo desde $_SESSION para evitar parámetros vacíos al volver a admin.php
     $idUsuarioEnc = $idUsuarioEnc ?? ($_SESSION['id_usuario_enc'] ?? '');
-    $idPerfil     = $idPerfil ?? ($_SESSION['id_perfil'] ?? '');
+    $idPerfil = $idPerfil ?? ($_SESSION['id_perfil'] ?? '');
 
     $avatar = !empty($_SESSION['us_avatar']) ? $_SESSION['us_avatar'] : 'default.png';
     $userImage = $assetBase . '/public/uploads/' . ltrim($avatar, '/');
@@ -179,6 +179,54 @@
     <script src="{{ $assetBase }}/dist/js/adminlte.min.js"></script>
     <script src="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="{{ $assetBase }}/assets/datatables/datatables.js"></script>
+
+    <!-- Persistencia de estado activo del menú lateral AdminLTE 2 -->
+    <script>
+        $(document).ready(function() {
+            // 1. Guardar la URL del enlace clicado en localStorage
+            $('.sidebar-menu').on('click', 'a', function() {
+                var href = $(this).attr('href');
+                if (href && href !== '#' && !href.startsWith('javascript:')) {
+                    localStorage.setItem('activeMenuUrl', href);
+                }
+            });
+
+            // 2. Recuperar y buscar el enlace activo (AQUÍ VA EL BLOQUE)
+            var currentPath = window.location.pathname;
+            var savedUrl = localStorage.getItem('activeMenuUrl');
+
+            // Búsqueda 1: Por ruta actual exacta
+            var $activeLink = $('.sidebar-menu a[href="' + currentPath + '"]');
+
+            // Búsqueda 2: Por URL guardada exacta
+            if (!$activeLink.length && savedUrl) {
+                $activeLink = $('.sidebar-menu a[href="' + savedUrl + '"]');
+            }
+
+            // Búsqueda 3 (Respaldo Legacy): Si termina con la ruta relativa guardada
+            if (!$activeLink.length && savedUrl) {
+                $activeLink = $('.sidebar-menu a[href$="' + savedUrl + '"]');
+            }
+
+            if ($activeLink.length) {
+                $('.sidebar-menu .active').removeClass('active menu-open');
+                $('.sidebar-menu .treeview-menu').hide();
+
+                $activeLink.first().closest('li').addClass('active');
+
+                $activeLink.first().parents('.treeview').each(function() {
+                    $(this).addClass('active menu-open');
+                    $(this).children('.treeview-menu').show();
+                });
+            }
+
+            // 3. Limpiar localStorage al cerrar sesión
+            $(document).on('click', '.btn-logout', function() {
+                localStorage.removeItem('activeMenuUrl');
+            });
+        });
+    </script>
+
     @yield('scripts')
 </body>
 

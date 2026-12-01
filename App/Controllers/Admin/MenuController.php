@@ -207,7 +207,7 @@ class MenuController extends Controller
             'mnu_nivel'     => $padreId > 0 ? 2 : 1,
             'mnu_orden'     => 99,
             'mnu_padre'     => $padreId,
-            'mnu_publicado' => 1,
+            'mnu_publicado' => isset($input['publicado']) ? (int)$input['publicado'] : 1,
             'mnu_icono'     => trim($input['icono'] ?? 'fa fa-circle-o'),
         ];
 
@@ -246,14 +246,18 @@ class MenuController extends Controller
     {
         header('Content-Type: application/json');
 
-        $menu = $this->menuModel->find($id);
+        $sql = "SELECT id_menu, mnu_texto, mnu_enlace, mnu_link, mnu_icono, mnu_padre, mnu_publicado 
+                FROM sw_menu 
+                WHERE id_menu = ?";
+
+        $menu = $this->menuModel->query($sql, [$id], 'i')->first();
 
         if (!$menu) {
             return json_encode(['ok' => false, 'mensaje' => 'Menú no encontrado.']);
         }
 
         return json_encode([
-            'ok' => true,
+            'ok'   => true,
             'menu' => $menu
         ]);
     }
@@ -268,10 +272,11 @@ class MenuController extends Controller
         $input = $_POST ?? [];
 
         $errors = [];
-        $nombre  = trim($input['nombre'] ?? '');
-        $url     = trim($input['url'] ?? '');
-        $icono   = trim($input['icono'] ?? 'fa fa-circle-o');
-        $padreId = (int)($input['padre_id'] ?? 0);
+        $nombre    = trim($input['nombre'] ?? '');
+        $url       = trim($input['url'] ?? '');
+        $icono     = trim($input['icono'] ?? 'fa fa-circle-o');
+        $padreId   = (int)($input['padre_id'] ?? 0);
+        $publicado = isset($input['publicado']) ? (int)$input['publicado'] : 1;
 
         if ($nombre === '') {
             $errors['nombre'] = 'El texto del menú es obligatorio.';
@@ -298,10 +303,10 @@ class MenuController extends Controller
             // Refactorizado: actualiza mnu_enlace en lugar de mnu_link
             $this->menuModel->query(
                 "UPDATE sw_menu 
-                 SET mnu_texto = ?, mnu_enlace = ?, mnu_icono = ?, mnu_padre = ?, mnu_nivel = ? 
-                 WHERE id_menu = ?",
-                [$nombre, $url, $icono, $padreId, $nivel, $id],
-                'sssiii'
+                SET mnu_texto = ?, mnu_enlace = ?, mnu_icono = ?, mnu_padre = ?, mnu_nivel = ?, mnu_publicado = ? 
+                WHERE id_menu = ?",
+                [$nombre, $url, $icono, $padreId, $nivel, $publicado, $id],
+                'sssiiii'
             );
 
             $this->menuModel->commit();

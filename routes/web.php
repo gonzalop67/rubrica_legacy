@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
@@ -167,6 +168,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [TipoAporteController::class, 'delete']);
         Route::post(':id/restore', [TipoAporteController::class, 'restore']);
         Route::post(':id/destroy', [TipoAporteController::class, 'destroy']);
+    });
+
+    // -- Estructura Académica Institucional --
+    Route::group(['prefix' => 'panel_periodos'], function () {
+        Route::get('/', [DefinicionesController::class, 'index']);
+        Route::get('api/subniveles', [DefinicionesController::class, 'getSubniveles']);
+        Route::get('api/lectivos/:id', [DefinicionesController::class, 'getLectivosPorSubnivel']);
+        Route::post('guardar-lectivo', [DefinicionesController::class, 'storeLectivo']);
+        Route::post('eliminar-lectivo/:id', [DefinicionesController::class, 'eliminarLectivo']);
     });
 });
 

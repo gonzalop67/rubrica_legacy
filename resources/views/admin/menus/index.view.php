@@ -111,6 +111,16 @@
                                 <span id="error-padre_id" class="help-block text-danger" style="display:none;"></span>
                             </div>
 
+                            <!-- Cambia id="publicado" por id="group-publicado" en el div -->
+                            <div class="form-group" id="group-publicado">
+                                <label for="publicado">Estado:</label>
+                                <select class="form-control" name="publicado" id="publicado">
+                                    <option value="1" selected>Activo (Visible)</option>
+                                    <option value="0">Inactivo (Oculto)</option>
+                                </select>
+                                <span id="error-publicado" class="help-block text-danger" style="display:none;"></span>
+                            </div>
+
                             <button type="submit" id="button-save" class="btn btn-primary btn-block">
                                 <i class="fa fa-save"></i> Registrar Menú
                             </button>
