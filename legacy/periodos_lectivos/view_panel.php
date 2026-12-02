@@ -20,7 +20,7 @@
                     <ul class="nav nav-tabs" id="academicTabs">
                         <li class="active">
                             <a href="#tab-lectivos" data-toggle="tab">
-                                <i class="fa fa-calendar" style="margin-right: 5px;"></i> 1. Años Lectivos
+                                <i class="fa fa-calendar" style="margin-right: 5px;"></i> 1. Periodos Lectivos
                             </a>
                         </li>
                         <li>

@@ -12,7 +12,7 @@ $id_oferta = isset($_GET['id_oferta']) ? (int)$_GET['id_oferta'] : 0;
 // 3. Consulta SQL con alias estandarizados para el JavaScript
 if ($id_oferta > 0) {
     $sql = "SELECT id_periodo_lectivo AS id, 
-                   nombre, 
+                   pe_nombre, 
                    pe_fecha_inicio AS fecha_inicio, 
                    pe_fecha_fin AS fecha_fin, 
                    pe_estado AS estado 
@@ -21,7 +21,7 @@ if ($id_oferta > 0) {
              ORDER BY pe_fecha_inicio DESC";
 } else {
     $sql = "SELECT id_periodo_lectivo AS id, 
-                   nombre, 
+                   pe_nombre, 
                    pe_fecha_inicio AS fecha_inicio, 
                    pe_fecha_fin AS fecha_fin, 
                    pe_estado AS estado 
@@ -41,7 +41,7 @@ while ($row = $db->fetch_assoc($result)) {
 
     $lista_periodos[] = array(
         "id"           => $row['id'],
-        "nombre"       => $row['nombre'],
+        "nombre"       => $row['pe_nombre'],
         "fecha_inicio" => date("d/m/Y", strtotime($row['fecha_inicio'])), // Formato de fecha legible
         "fecha_fin"    => date("d/m/Y", strtotime($row['fecha_fin'])),    // CORREGIDO: Ahora coincide con el alias SQL
         "estado"       => $estadoTexto

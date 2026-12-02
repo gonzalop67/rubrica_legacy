@@ -173,10 +173,18 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
     // -- Estructura Académica Institucional --
     Route::group(['prefix' => 'panel_periodos'], function () {
         Route::get('/', [DefinicionesController::class, 'index']);
+
+        // Pestaña 1: Subniveles y Años Lectivos
         Route::get('api/subniveles', [DefinicionesController::class, 'getSubniveles']);
         Route::get('api/lectivos/:id', [DefinicionesController::class, 'getLectivosPorSubnivel']);
         Route::post('guardar-lectivo', [DefinicionesController::class, 'storeLectivo']);
         Route::post('eliminar-lectivo/:id', [DefinicionesController::class, 'eliminarLectivo']);
+
+        // Pestaña 2: Trimestres / Bimestres (Periodos de Evaluación)
+        Route::get('api/tipos-periodo', [DefinicionesController::class, 'getTiposPeriodo']);
+        Route::get('api/periodos/:id', [DefinicionesController::class, 'getPeriodosPorLectivo']);
+        Route::post('guardar-periodo', [DefinicionesController::class, 'storeOrUpdatePeriodo']);
+        Route::post('eliminar-periodo/:id', [DefinicionesController::class, 'eliminarPeriodo']);
     });
 });
 

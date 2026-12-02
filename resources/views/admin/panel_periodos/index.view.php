@@ -24,7 +24,7 @@
                     <ul class="nav nav-tabs" id="academicTabs">
                         <li class="active">
                             <a href="#tab-lectivos" data-toggle="tab">
-                                <i class="fa fa-calendar" style="margin-right: 5px;"></i> 1. Años Lectivos
+                                <i class="fa fa-calendar" style="margin-right: 5px;"></i> 1. Periodos Lectivos
                             </a>
                         </li>
                         <li>
@@ -101,7 +101,6 @@
                                             <label for="select-lectivos-filtro"
                                                 style="margin-right: 10px; color: #555;">Filtrar por Año Lectivo:</label>
                                             <select class="form-control input-sm" id="select-lectivos-filtro"
-                                                onchange="alCambiarLectivo(this.value)"
                                                 style="display: inline-block; width: auto; background-color: #fff;">
                                                 <option value="">-- Seleccione un Año Lectivo --</option>
                                             </select>
@@ -109,7 +108,7 @@
                                     </div>
                                     <div class="col-sm-4 col-xs-12 text-right">
                                         <button type="button" class="btn btn-primary btn-sm" id="btn-nuevo-academico"
-                                            data-toggle="modal" data-target="#modalAcademico" disabled>
+                                            disabled>
                                             <i class="fa fa-plus" style="margin-right: 5px;"></i> Nuevo Bloque Académico
                                         </button>
                                     </div>
@@ -206,9 +205,16 @@
         const API_GUARDAR_LECTIVO = `${base_url}/panel_periodos/guardar-lectivo`;
         const API_ELIMINAR_LECTIVOS = `${base_url}/panel_periodos/eliminar-lectivo`;
 
+        // Agrega estas constantes junto a las que ya tienes arriba:
+        const API_TIPOS_PERIODO = `${base_url}/panel_periodos/api/tipos-periodo`;
+        const API_PERIODOS = `${base_url}/panel_periodos/api/periodos`;
+        const API_GUARDAR_PERIODO = `${base_url}/panel_periodos/guardar-periodo`;
+        const API_ELIMINAR_PERIODO = `${base_url}/panel_periodos/eliminar-periodo`;
+
         $(document).ready(function() {
             // 1. Al iniciar, cargar ÚNICAMENTE los subniveles de educación activos
             cargarSubnivelesEducacion();
+            cargarTiposPeriodo();
 
             // 2. Escuchar el cambio en el selector de Subnivel
             $('#id_subnivel_educacion').on('change', function() {
@@ -302,10 +308,23 @@
                                 if (data.success || data.status === 'ok') {
                                     Swal.fire('¡Eliminado!', data.message ||
                                         'El registro fue eliminado.', 'success');
+
+                                    // Recargar la tabla correspondiente según la pestaña activa
                                     if (tipo === 'lectivo') {
                                         const subnivelActual = $('#id_subnivel_educacion')
-                                    .val();
+                                            .val();
                                         if (subnivelActual) cargarTablaLectivos(subnivelActual);
+                                    } else if (tipo === 'periodo') {
+                                        const lectivoActual = $('#select-lectivos-filtro')
+                                            .val();
+                                        if (lectivoActual) cargarTablaAcademicos(lectivoActual);
+                                    } else if (tipo === 'parcial') {
+                                        const academicoActual = $('#select-academicos-filtro')
+                                            .val();
+                                        if (academicoActual && typeof cargarTablaParciales ===
+                                            'function') {
+                                            cargarTablaParciales(academicoActual);
+                                        }
                                     }
                                 } else {
                                     Swal.fire('Error', data.message ||
@@ -321,7 +340,66 @@
                     }
                 });
             });
+
+            $('#select-lectivos-filtro').on('change', function() {
+                const idLectivo = $(this).val();
+                alCambiarLectivo(idLectivo);
+            });
+
+            // Preparar modal limpio al hacer clic en "+ Nuevo Bloque Académico"
+            // Preparar modal limpio al hacer clic en "+ Nuevo Bloque Académico"
+            $(document).on('click', '#btn-nuevo-academico', function() {
+                const idLectivo = $('#select-lectivos-filtro').val();
+                const formAcademico = document.getElementById('form-academico');
+
+                if (formAcademico) {
+                    formAcademico.reset();
+                }
+
+                $('#hidden-lectivo-id').val(idLectivo);
+                $('#edit-academico-id').val('');
+                $('#modalAcademicoTitle').html('<strong>Registrar Bloque Académico</strong>');
+                $('#btnGuardarAcademico').text('Guardar Bloque');
+
+                // 👇 Esta línea faltaba para abrir el modal
+                $('#modalAcademico').modal('show');
+            });
+
+            // Cargar datos en #modalAcademico al hacer clic en el botón amarillo de editar
+            $(document).on('click', '.btn-editar-registro[data-tipo="periodo"]', function() {
+                const btn = $(this);
+                const idLectivo = $('#select-lectivos-filtro').val();
+
+                $('#hidden-lectivo-id').val(idLectivo);
+                $('#edit-academico-id').val(btn.data('id'));
+                $('#pe_nombre').val(btn.data('nombre'));
+                $('#pe_abreviatura').val(btn.data('abreviatura'));
+                $('#id_tipo_periodo').val(btn.data('tipo-periodo'));
+                $('#pe_ponderacion').val(btn.data('ponderacion'));
+                $('#pe_orden').val(btn.data('orden'));
+                $('#pe_fecha_inicio').val(btn.data('inicio'));
+                $('#pe_fecha_fin').val(btn.data('fin'));
+
+                $('#modalAcademicoTitle').html('<strong>Editar Bloque Académico</strong>');
+                $('#btnGuardarAcademico').text('Actualizar Bloque');
+                $('#modalAcademico').modal('show');
+            });
         });
+
+        function cargarTiposPeriodo() {
+            fetch(API_TIPOS_PERIODO)
+                .then(res => res.json())
+                .then(data => {
+                    const selectTipo = document.getElementById('id_tipo_periodo');
+                    if (!selectTipo) return;
+                    let opciones = '<option value="">-- Seleccione --</option>';
+                    data.forEach(tipo => {
+                        opciones += `<option value="${tipo.id}">${tipo.nombre}</option>`;
+                    });
+                    selectTipo.innerHTML = opciones;
+                })
+                .catch(err => console.error('Error al cargar tipos de periodo:', err));
+        }
 
         // ==========================================
         // 1. CARGAR SUBNIVELES DE EDUCACIÓN
@@ -430,13 +508,155 @@
                 });
         }
 
-        // Funciones placeholder para evitar errores mientras se implementan pestañas 2 y 3
+        // ==========================================
+        // 3. CAMBIO DE AÑO LECTIVO EN PESTAÑA 2
+        // ==========================================
         function alCambiarLectivo(idLectivo) {
-            $('#btn-nuevo-academico').prop('disabled', idLectivo === '');
+            const btnNuevo = $('#btn-nuevo-academico');
+            const tbody = $('#tbody-academicos');
+            const selectParciales = $('#select-academicos-filtro');
+
+            if (!idLectivo || idLectivo === '') {
+                btnNuevo.prop('disabled', true);
+                tbody.html(`
+                    <tr>
+                        <td colspan="6" class="text-center text-muted" style="padding: 20px; color: #999;">
+                            Selecciona un año lectivo en el filtro superior.
+                        </td>
+                    </tr>
+                `);
+                if (selectParciales.length) {
+                    selectParciales.html('<option value="">-- Seleccione un Bloque Académico --</option>');
+                }
+                return;
+            }
+
+            btnNuevo.prop('disabled', false);
+            cargarTablaAcademicos(idLectivo);
+        }
+
+        // ==========================================
+        // 4. CARGAR TABLA TRIMESTRES / BIMESTRES
+        // ==========================================
+        function cargarTablaAcademicos(idLectivo) {
+            const tbody = document.getElementById('tbody-academicos');
+            const selectParciales = document.getElementById('select-academicos-filtro');
+
+            if (tbody) {
+                tbody.innerHTML =
+                    `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;"><i class="fa fa-spinner fa-spin"></i> Cargando bloques académicos...</td></tr>`;
+            }
+
+            fetch(`${API_PERIODOS}/${idLectivo}`)
+                .then(res => {
+                    if (!res.ok) throw new Error('Error al obtener periodos académicos');
+                    return res.json();
+                })
+                .then(data => {
+                    if (!tbody) return;
+
+                    if (data.length === 0) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;">No hay trimestres o bimestres registrados para este año lectivo.</td></tr>`;
+                        if (selectParciales) {
+                            selectParciales.innerHTML =
+                                '<option value="">-- Seleccione un Bloque Académico --</option>';
+                        }
+                        return;
+                    }
+
+                    let htmlFilas = '';
+                    let htmlOpciones = '<option value="">-- Seleccione un Bloque Académico --</option>';
+
+                    data.forEach((item, index) => {
+                        const pesoTexto = item.ponderacion ? `${item.ponderacion}%` : '-';
+
+                        htmlFilas += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td style="font-weight: bold;">${item.nombre} <small class="text-muted">(${item.abreviatura})</small></td>
+                                <td><span class="label label-info">${item.tipo_nombre || 'Ordinario'}</span></td>
+                                <td class="text-center"><span class="badge bg-blue">${item.orden}</span></td>
+                                <td>${item.fecha_inicio} al ${item.fecha_fin}</td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
+                                                data-id="${item.id}" 
+                                                data-tipo="periodo"
+                                                data-tipo-periodo="${item.id_tipo_periodo}"
+                                                data-nombre="${item.nombre}"
+                                                data-abreviatura="${item.abreviatura}"
+                                                data-ponderacion="${item.ponderacion}"
+                                                data-orden="${item.orden}"
+                                                data-inicio="${item.fecha_inicio}"
+                                                data-fin="${item.fecha_fin}"
+                                                title="Editar">
+                                            <i class="fa fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-xs btn-danger btn-eliminar-registro" 
+                                                data-url="${API_ELIMINAR_PERIODO}/${item.id}" 
+                                                data-id="${item.id}" 
+                                                data-tipo="periodo" 
+                                                title="Eliminar">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+
+                        // Llenar automáticamente el filtro de la Pestaña 3 (Parciales)
+                        htmlOpciones += `<option value="${item.id}">${item.nombre}</option>`;
+                    });
+
+                    tbody.innerHTML = htmlFilas;
+                    if (selectParciales) {
+                        selectParciales.innerHTML = htmlOpciones;
+                    }
+                })
+                .catch(err => {
+                    console.error("Error al cargar bloques académicos:", err);
+                    if (tbody) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-danger" style="padding: 20px;">Error al cargar los trimestres / bimestres.</td></tr>`;
+                    }
+                });
         }
 
         function alCambiarAcademico(idAcademico) {
             $('#btn-nuevo-parcial').prop('disabled', idAcademico === '');
+        }
+
+        // Función onsubmit="guardarAcademico(event)" definida en tu modalPeriodo.php
+        function guardarAcademico(event) {
+            event.preventDefault();
+            const form = document.getElementById('form-academico');
+            const formData = new FormData(form);
+
+            fetch(API_GUARDAR_PERIODO, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#modalAcademico').modal('hide');
+                        form.reset();
+                        Swal.fire('¡Completado!', data.message, 'success');
+
+                        const idLectivoActual = $('#select-lectivos-filtro').val();
+                        if (idLectivoActual) cargarTablaAcademicos(idLectivoActual);
+                    } else {
+                        Swal.fire('Atención', data.message || 'No se pudo guardar el bloque.', 'warning');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    Swal.fire('Error', 'Ocurrió un problema de conexión con el servidor.', 'error');
+                });
         }
     </script>
 @endsection

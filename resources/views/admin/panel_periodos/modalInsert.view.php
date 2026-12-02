@@ -8,7 +8,7 @@
                         <span aria-hidden="true">&times;</span>
                     </button>
                     <h4 class="modal-title" id="tituloModalLectivo">
-                        <i class="fa fa-calendar-plus-o"></i> Nuevo Año Lectivo
+                        <i class="fa fa-calendar-plus-o"></i> Nuevo Periodo Lectivo
                     </h4>
                 </div>
                 <div class="modal-body">

@@ -50,7 +50,7 @@ class DefinicionesController extends Controller
     /**
      * Retorna los años lectivos filtrados por subnivel_id
      */
-        /**
+    /**
      * Retorna los años lectivos filtrados por subnivel_id
      */
     public function getLectivosPorSubnivel(int $subnivelId)
@@ -141,6 +141,127 @@ class DefinicionesController extends Controller
             return $this->jsonResponse([
                 'success' => false,
                 'message' => 'No se puede eliminar este año lectivo porque tiene registros asociados.'
+            ], 400);
+        }
+    }
+
+    /**
+     * Retorna los tipos de periodo (sw_tipo_periodo) para el select del modal
+     */
+    public function getTiposPeriodo()
+    {
+        $sql = "SELECT id_tipo_periodo AS id, tp_descripcion AS nombre 
+                FROM sw_tipo_periodo 
+                ORDER BY id_tipo_periodo ASC";
+        $tipos = $this->lectivoModel->query($sql)->get();
+
+        return $this->jsonResponse($tipos);
+    }
+
+    /**
+     * Retorna los periodos de evaluación vinculados a un año lectivo
+     */
+    public function getPeriodosPorLectivo(int $idPeriodoLectivo)
+    {
+        $sql = "SELECT 
+                    pe.id_periodo_evaluacion AS id,
+                    pe.id_tipo_periodo,
+                    pe.pe_nombre AS nombre,
+                    pe.pe_abreviatura AS abreviatura,
+                    pe.pe_ponderacion AS ponderacion,
+                    pe.pe_orden AS orden,
+                    pe.pe_fecha_inicio AS fecha_inicio,
+                    pe.pe_fecha_fin AS fecha_fin,
+                    tp.tp_descripcion AS tipo_nombre
+                FROM sw_periodo_evaluacion pe
+                LEFT JOIN sw_tipo_periodo tp ON tp.id_tipo_periodo = pe.id_tipo_periodo
+                WHERE pe.id_periodo_lectivo = ?
+                ORDER BY pe.pe_orden ASC, pe.id_periodo_evaluacion ASC";
+
+        $periodos = $this->lectivoModel->query($sql, [$idPeriodoLectivo])->get();
+
+        return $this->jsonResponse($periodos);
+    }
+
+    /**
+     * Inserta o actualiza un bloque académico en sw_periodo_evaluacion
+     */
+    public function storeOrUpdatePeriodo()
+    {
+        $idPeriodo   = (int) ($_POST['id_periodo_evaluacion'] ?? 0);
+        $idLectivo   = (int) ($_POST['id_periodo_lectivo'] ?? 0);
+        $idTipo      = (int) ($_POST['id_tipo_periodo'] ?? 0);
+        $nombre      = trim($_POST['pe_nombre'] ?? '');
+        $abreviatura = strtoupper(trim($_POST['pe_abreviatura'] ?? ''));
+        $ponderacion = (float) ($_POST['pe_ponderacion'] ?? 0);
+        $orden       = (int) ($_POST['pe_orden'] ?? 1);
+        $fechaInicio = $_POST['pe_fecha_inicio'] ?? '';
+        $fechaFin    = $_POST['pe_fecha_fin'] ?? '';
+
+        if ($idLectivo <= 0 || $idTipo <= 0 || $nombre === '' || $fechaInicio === '' || $fechaFin === '') {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'Todos los campos del formulario son obligatorios.'
+            ], 422);
+        }
+
+        if ($fechaInicio >= $fechaFin) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'La fecha de inicio debe ser anterior a la fecha de finalización.'
+            ], 422);
+        }
+
+        try {
+            if ($idPeriodo > 0) {
+                // ACTUALIZAR EXISTENTE
+                $sql = "UPDATE sw_periodo_evaluacion 
+                        SET id_tipo_periodo = ?, pe_nombre = ?, pe_abreviatura = ?, 
+                            pe_ponderacion = ?, pe_orden = ?, pe_fecha_inicio = ?, pe_fecha_fin = ?
+                        WHERE id_periodo_evaluacion = ?";
+                $this->lectivoModel->query($sql, [
+                    $idTipo, $nombre, $abreviatura, $ponderacion, $orden, $fechaInicio, $fechaFin, $idPeriodo
+                ]);
+                $mensaje = 'Bloque académico actualizado correctamente.';
+            } else {
+                // INSERTAR NUEVO
+                $sql = "INSERT INTO sw_periodo_evaluacion 
+                        (id_periodo_lectivo, id_tipo_periodo, pe_nombre, pe_abreviatura, pe_ponderacion, pe_orden, pe_fecha_inicio, pe_fecha_fin) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                $this->lectivoModel->query($sql, [
+                    $idLectivo, $idTipo, $nombre, $abreviatura, $ponderacion, $orden, $fechaInicio, $fechaFin
+                ]);
+                $mensaje = 'Bloque académico registrado correctamente.';
+            }
+
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => $mensaje
+            ]);
+        } catch (\Throwable $e) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'Error al procesar el bloque académico: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Elimina un trimestre o bimestre por su ID
+     */
+    public function eliminarPeriodo(int $id)
+    {
+        try {
+            $this->lectivoModel->query("DELETE FROM sw_periodo_evaluacion WHERE id_periodo_evaluacion = ?", [$id]);
+
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => 'Bloque académico eliminado correctamente.'
+            ]);
+        } catch (\Throwable $e) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'No se puede eliminar este bloque porque ya tiene parciales o notas asociadas.'
             ], 400);
         }
     }

@@ -677,18 +677,18 @@ function generarTablaCuantitativa($db, $estructura, $res_estudiantes, $cache_not
                     endforeach; // Cierre de Periodos
 
                     // =========================================================================
-                    // 🎯 PARTE 1: PROMEDIO FINAL ANUAL CONDICIONADO CON FILTRO DE DESERTOR
+                    // 🎯 PARTE 1: PROMEDIO FINAL ANUAL (SE DESPLIEGA AL TENER TODOS LOS PERIODOS)
                     // =========================================================================
                     $texto_prom_final = "-";
-                    $estilo_f = 'background-color: #f5f5f5; color: #999;'; // Por defecto gris si está abierto
-                    $prom_final_calculado = null; // Control limpio para evitar errores de lógica
+                    $estilo_f = 'background-color: #f5f5f5; color: #999;';
+                    $prom_final_calculado = null;
 
-                    // Solo calculamos promedios si tiene calificaciones, todo está cerrado y hay periodos reales
-                    if ($tiene_calificaciones && $todos_los_trimestres_cerrados && $total_periodos_contados > 0 && !empty($estructura)) {
-                        // =========================================================================
-                        // 🎯 CORRECCIÓN FINAL: Redondeo matemático correcto para el promedio anual
-                        // =========================================================================
-                        $prom_final_calculado = round($suma_promedios_periodos / $total_periodos_contados, 2, PHP_ROUND_HALF_UP);
+                    $total_periodos_configurados = count($estructura);
+                    $tiene_todos_los_periodos = ($total_periodos_configurados > 0 && $total_periodos_contados === $total_periodos_configurados);
+
+                    // Calculamos el promedio anual en cuanto tenga notas en los 2 bimestres o 3 trimestres
+                    if ($tiene_calificaciones && $tiene_todos_los_periodos) {
+                        $prom_final_calculado = round($suma_promedios_periodos / $total_periodos_configurados, 2, PHP_ROUND_HALF_UP);
 
                         $texto_prom_final = number_format($prom_final_calculado, 2);
 
