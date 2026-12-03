@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MenuController;
@@ -191,6 +192,19 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('api/parciales/:id', [DefinicionesController::class, 'getParcialesPorPeriodo']);
         Route::post('guardar-parcial', [DefinicionesController::class, 'storeOrUpdateParcial']);
         Route::post('eliminar-parcial/:id', [DefinicionesController::class, 'eliminarParcial']);
+    });
+
+    // -- Módulo Áreas del Conocimiento
+    Route::group(['prefix' => 'areas'], function () {
+        Route::get('/', [AreaController::class, 'index']);
+        Route::get('create', [AreaController::class, 'create']);
+        Route::get('wastebasket', [AreaController::class, 'wastebasket']);
+        Route::post('/', [AreaController::class, 'store']);
+        Route::get(':id/edit', [AreaController::class, 'edit']);
+        Route::post(':id/update', [AreaController::class, 'update']);
+        Route::post(':id/delete', [AreaController::class, 'delete']);
+        Route::post(':id/restore', [AreaController::class, 'restore']);
+        Route::post(':id/destroy', [AreaController::class, 'destroy']);
     });
 });
 
