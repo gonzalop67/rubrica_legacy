@@ -158,7 +158,7 @@
                                     </div>
                                     <div class="col-sm-4 col-xs-12 text-right">
                                         <button type="button" class="btn btn-primary btn-sm" id="btn-nuevo-parcial"
-                                            data-toggle="modal" data-target="#modalParcial" disabled>
+                                            disabled>
                                             <i class="fa fa-plus" style="margin-right: 5px;"></i> Nuevo Parcial
                                         </button>
                                     </div>
@@ -210,6 +210,11 @@
         const API_PERIODOS = `${base_url}/panel_periodos/api/periodos`;
         const API_GUARDAR_PERIODO = `${base_url}/panel_periodos/guardar-periodo`;
         const API_ELIMINAR_PERIODO = `${base_url}/panel_periodos/eliminar-periodo`;
+
+        const API_TIPOS_APORTE = `${base_url}/panel_periodos/api/tipos-aporte`;
+        const API_PARCIALES = `${base_url}/panel_periodos/api/parciales`;
+        const API_GUARDAR_PARCIAL = `${base_url}/panel_periodos/guardar-parcial`;
+        const API_ELIMINAR_PARCIAL = `${base_url}/panel_periodos/eliminar-parcial`;
 
         $(document).ready(function() {
             // 1. Al iniciar, cargar ÚNICAMENTE los subniveles de educación activos
@@ -347,7 +352,6 @@
             });
 
             // Preparar modal limpio al hacer clic en "+ Nuevo Bloque Académico"
-            // Preparar modal limpio al hacer clic en "+ Nuevo Bloque Académico"
             $(document).on('click', '#btn-nuevo-academico', function() {
                 const idLectivo = $('#select-lectivos-filtro').val();
                 const formAcademico = document.getElementById('form-academico');
@@ -383,6 +387,38 @@
                 $('#modalAcademicoTitle').html('<strong>Editar Bloque Académico</strong>');
                 $('#btnGuardarAcademico').text('Actualizar Bloque');
                 $('#modalAcademico').modal('show');
+            });
+
+            // 1. Abrir modal limpio al hacer clic en "+ Nuevo Parcial"
+            $(document).on('click', '#btn-nuevo-parcial', function() {
+                const idAcademico = $('#select-academicos-filtro').val();
+                const formParcial = document.getElementById('form-parcial');
+                if (formParcial) formParcial.reset();
+
+                $('#hidden-academico-id').val(idAcademico);
+                $('#edit-parcial-id').val('');
+                $('#modalParcialTitle').html('<strong>Registrar Parcial de Evaluación</strong>');
+                $('#btnGuardarParcial').text('Guardar Parcial');
+                $('#modalParcial').modal('show');
+            });
+
+            // 2. Cargar datos en #modalParcial al hacer clic en el botón amarillo de editar
+            $(document).on('click', '.btn-editar-registro[data-tipo="parcial"]', function() {
+                const btn = $(this);
+                const idAcademico = $('#select-academicos-filtro').val();
+
+                $('#hidden-academico-id').val(idAcademico);
+                $('#edit-parcial-id').val(btn.data('id'));
+                $('#parcial_nombre').val(btn.data('nombre'));
+                $('#parcial_peso_nota').val(btn.data('peso'));
+                $('#parcial_orden').val(btn.data('orden') || 1);
+                $('#parcial_fecha_inicio').val(btn.data('inicio'));
+                $('#parcial_fecha_fin').val(btn.data('fin'));
+                $('#parcial_fecha_cierre').val(btn.data('cierre'));
+
+                $('#modalParcialTitle').html('<strong>Editar Parcial de Evaluación</strong>');
+                $('#btnGuardarParcial').text('Actualizar Parcial');
+                $('#modalParcial').modal('show');
             });
         });
 
@@ -624,7 +660,95 @@
         }
 
         function alCambiarAcademico(idAcademico) {
-            $('#btn-nuevo-parcial').prop('disabled', idAcademico === '');
+            const btnNuevo = $('#btn-nuevo-parcial');
+            const tbody = $('#tbody-parciales');
+
+            if (!idAcademico || idAcademico === '') {
+                btnNuevo.prop('disabled', true);
+                tbody.html(`
+                    <tr>
+                        <td colspan="6" class="text-center text-muted" style="padding: 20px; color: #999;">
+                            Selecciona un bloque académico en el filtro superior.
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            btnNuevo.prop('disabled', false);
+            cargarTablaParciales(idAcademico);
+        }
+
+        function cargarTablaParciales(idAcademico) {
+            const tbody = document.getElementById('tbody-parciales');
+            if (tbody) {
+                tbody.innerHTML =
+                    `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;"><i class="fa fa-spinner fa-spin"></i> Cargando parciales...</td></tr>`;
+            }
+
+            fetch(`${API_PARCIALES}/${idAcademico}`)
+                .then(res => {
+                    if (!res.ok) throw new Error('Error al obtener parciales');
+                    return res.json();
+                })
+                .then(data => {
+                    if (!tbody) return;
+
+                    if (data.length === 0) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;">No hay parciales registrados para este bloque académico.</td></tr>`;
+                        return;
+                    }
+
+                    let htmlFilas = '';
+                    data.forEach((item, index) => {
+                        const pesoTexto = item.ponderacion ? `${item.ponderacion}%` : '-';
+                        const abrev = item.abreviatura ?
+                            ` <small class="text-muted">(${item.abreviatura})</small>` : '';
+
+                        htmlFilas += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td style="font-weight: bold;">${item.nombre}${abrev} <span class="label label-default" style="margin-left:5px;">${item.tipo_nombre || ''}</span></td>
+                                <td class="text-center"><span class="badge bg-green">${pesoTexto}</span></td>
+                                <td>${item.fecha_inicio || '-'} al ${item.fecha_fin || '-'}</td>
+                                <td><span class="text-danger"><i class="fa fa-clock-o"></i> ${item.fecha_fin || 'Sin definir'}</span></td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
+                                                data-id="${item.id}" 
+                                                data-tipo="parcial"
+                                                data-tipo-aporte="${item.id_tipo_aporte}"
+                                                data-nombre="${item.nombre}"
+                                                data-abreviatura="${item.abreviatura || ''}"
+                                                data-ponderacion="${item.ponderacion || ''}"
+                                                data-inicio="${item.fecha_inicio || ''}"
+                                                data-fin="${item.fecha_fin || ''}"
+                                                title="Editar">
+                                            <i class="fa fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-xs btn-danger btn-eliminar-registro" 
+                                                data-url="${API_ELIMINAR_PARCIAL}/${item.id}" 
+                                                data-id="${item.id}" 
+                                                data-tipo="parcial" 
+                                                title="Eliminar">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                    tbody.innerHTML = htmlFilas;
+                })
+                .catch(err => {
+                    console.error("Error al cargar parciales:", err);
+                    if (tbody) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-danger" style="padding: 20px;">Error al cargar los parciales del bloque académico.</td></tr>`;
+                    }
+                });
         }
 
         // Función onsubmit="guardarAcademico(event)" definida en tu modalPeriodo.php
@@ -651,6 +775,109 @@
                         if (idLectivoActual) cargarTablaAcademicos(idLectivoActual);
                     } else {
                         Swal.fire('Atención', data.message || 'No se pudo guardar el bloque.', 'warning');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    Swal.fire('Error', 'Ocurrió un problema de conexión con el servidor.', 'error');
+                });
+        }
+
+        // 3. Renderizar filas en #tbody-parciales
+        function cargarTablaParciales(idAcademico) {
+            const tbody = document.getElementById('tbody-parciales');
+            if (tbody) {
+                tbody.innerHTML =
+                    `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;"><i class="fa fa-spinner fa-spin"></i> Cargando parciales...</td></tr>`;
+            }
+
+            fetch(`${API_PARCIALES}/${idAcademico}`)
+                .then(res => {
+                    if (!res.ok) throw new Error('Error al obtener parciales');
+                    return res.json();
+                })
+                .then(data => {
+                    if (!tbody) return;
+
+                    if (data.length === 0) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-muted" style="padding: 20px;">No hay parciales registrados para este bloque académico.</td></tr>`;
+                        return;
+                    }
+
+                    let htmlFilas = '';
+                    data.forEach((item, index) => {
+                        const pesoTexto = item.peso_nota ? `${item.peso_nota}%` : '-';
+
+                        htmlFilas += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td style="font-weight: bold;">${item.nombre}</td>
+                        <td class="text-center"><span class="badge bg-green">${pesoTexto}</span></td>
+                        <td>${item.fecha_inicio || '-'} al ${item.fecha_fin || '-'}</td>
+                        <td><span class="text-danger"><i class="fa fa-clock-o"></i> ${item.fecha_cierre_notas || 'Sin definir'}</span></td>
+                        <td>
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
+                                        data-id="${item.id}" 
+                                        data-tipo="parcial"
+                                        data-nombre="${item.nombre}"
+                                        data-peso="${item.peso_nota || ''}"
+                                        data-orden="${index + 1}"
+                                        data-inicio="${item.fecha_inicio || ''}"
+                                        data-fin="${item.fecha_fin || ''}"
+                                        data-cierre="${item.fecha_cierre_notas || ''}"
+                                        title="Editar">
+                                    <i class="fa fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn btn-xs btn-danger btn-eliminar-registro" 
+                                        data-url="${API_ELIMINAR_PARCIAL}/${item.id}" 
+                                        data-id="${item.id}" 
+                                        data-tipo="parcial" 
+                                        title="Eliminar">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                    });
+
+                    tbody.innerHTML = htmlFilas;
+                })
+                .catch(err => {
+                    console.error("Error al cargar parciales:", err);
+                    if (tbody) {
+                        tbody.innerHTML =
+                            `<tr><td colspan="6" class="text-center text-danger" style="padding: 20px;">Error al cargar los parciales del bloque académico.</td></tr>`;
+                    }
+                });
+        }
+
+        // 4. Función onsubmit="guardarParcial(event)" de tu modalParciales.view.php
+        function guardarParcial(event) {
+            event.preventDefault();
+            const form = document.getElementById('form-parcial');
+            const formData = new FormData(form);
+
+            fetch(API_GUARDAR_PARCIAL, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#modalParcial').modal('hide');
+                        form.reset();
+                        Swal.fire('¡Completado!', data.message, 'success');
+
+                        const idAcademicoActual = $('#select-academicos-filtro').val();
+                        if (idAcademicoActual) cargarTablaParciales(idAcademicoActual);
+                    } else {
+                        Swal.fire('Atención', data.message || 'No se pudo guardar el parcial.', 'warning');
                     }
                 })
                 .catch(err => {

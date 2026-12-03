@@ -220,7 +220,14 @@ class DefinicionesController extends Controller
                             pe_ponderacion = ?, pe_orden = ?, pe_fecha_inicio = ?, pe_fecha_fin = ?
                         WHERE id_periodo_evaluacion = ?";
                 $this->lectivoModel->query($sql, [
-                    $idTipo, $nombre, $abreviatura, $ponderacion, $orden, $fechaInicio, $fechaFin, $idPeriodo
+                    $idTipo,
+                    $nombre,
+                    $abreviatura,
+                    $ponderacion,
+                    $orden,
+                    $fechaInicio,
+                    $fechaFin,
+                    $idPeriodo
                 ]);
                 $mensaje = 'Bloque académico actualizado correctamente.';
             } else {
@@ -229,7 +236,14 @@ class DefinicionesController extends Controller
                         (id_periodo_lectivo, id_tipo_periodo, pe_nombre, pe_abreviatura, pe_ponderacion, pe_orden, pe_fecha_inicio, pe_fecha_fin) 
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
                 $this->lectivoModel->query($sql, [
-                    $idLectivo, $idTipo, $nombre, $abreviatura, $ponderacion, $orden, $fechaInicio, $fechaFin
+                    $idLectivo,
+                    $idTipo,
+                    $nombre,
+                    $abreviatura,
+                    $ponderacion,
+                    $orden,
+                    $fechaInicio,
+                    $fechaFin
                 ]);
                 $mensaje = 'Bloque académico registrado correctamente.';
             }
@@ -262,6 +276,128 @@ class DefinicionesController extends Controller
             return $this->jsonResponse([
                 'success' => false,
                 'message' => 'No se puede eliminar este bloque porque ya tiene parciales o notas asociadas.'
+            ], 400);
+        }
+    }
+
+    /**
+     * Retorna los tipos de aporte (Parcial, Examen, Supletorio, etc.) para el select
+     */
+    public function getTiposAporte()
+    {
+        $sql = "SELECT id_tipo_aporte AS id, ta_descripcion AS nombre 
+                FROM sw_tipo_aporte 
+                ORDER BY id_tipo_aporte ASC";
+        $tipos = $this->lectivoModel->query($sql)->get();
+
+        return $this->jsonResponse($tipos);
+    }
+
+    /**
+     * Retorna los parciales/aportes vinculados a un bloque académico (trimestre/bimestre)
+     */
+    public function getParcialesPorPeriodo(int $idPeriodoEvaluacion)
+    {
+        $sql = "SELECT 
+                    a.id_aporte_evaluacion AS id,
+                    a.id_tipo_aporte,
+                    a.ap_nombre AS nombre,
+                    a.ap_abreviatura AS abreviatura,
+                    a.ap_ponderacion AS peso_nota,
+                    a.ap_fecha_apertura AS fecha_inicio,
+                    a.ap_fecha_cierre AS fecha_fin,
+                    a.ap_fecha_cierre AS fecha_cierre_notas,
+                    ta.ta_descripcion AS tipo_nombre
+                FROM sw_aporte_evaluacion a
+                LEFT JOIN sw_tipo_aporte ta ON ta.id_tipo_aporte = a.id_tipo_aporte
+                WHERE a.id_periodo_evaluacion = ?
+                ORDER BY a.id_aporte_evaluacion ASC";
+
+        $parciales = $this->lectivoModel->query($sql, [$idPeriodoEvaluacion])->get();
+
+        return $this->jsonResponse($parciales);
+    }
+
+    /**
+     * Inserta o actualiza un parcial/aporte desde modalParciales.view.php
+     */
+    public function storeOrUpdateParcial()
+    {
+        $idAporte     = (int) ($_POST['id'] ?? 0);
+        $idPeriodo    = (int) ($_POST['periodo_academico_id'] ?? 0);
+        $nombre       = trim($_POST['nombre'] ?? '');
+        $pesoNota     = (float) ($_POST['peso_nota'] ?? 0);
+        $orden        = (int) ($_POST['orden'] ?? 1);
+        $fechaInicio  = $_POST['fecha_inicio'] ?? '';
+        $fechaFin     = $_POST['fecha_fin'] ?? '';
+        $fechaCierre  = $_POST['fecha_cierre_notas'] ?? $fechaFin;
+
+        if ($idPeriodo <= 0 || $nombre === '' || $fechaInicio === '' || $fechaFin === '') {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'Todos los campos obligatorios deben estar completos.'
+            ], 422);
+        }
+
+        if ($fechaInicio > $fechaFin) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'La fecha de inicio no puede ser posterior a la fecha de finalización.'
+            ], 422);
+        }
+
+        // Generar abreviatura automática si la columna es obligatoria en BD (ej: "Parcial 1" -> "P1")
+        $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 4)) . $orden;
+        $abreviatura = substr($abreviatura, 0, 6);
+
+        try {
+            if ($idAporte > 0) {
+                $sql = "UPDATE sw_aporte_evaluacion 
+                        SET ap_nombre = ?, ap_ponderacion = ?, ap_fecha_apertura = ?, ap_fecha_cierre = ?
+                        WHERE id_aporte_evaluacion = ?";
+                $this->lectivoModel->query($sql, [
+                    $nombre, $pesoNota, $fechaInicio, $fechaCierre, $idAporte
+                ]);
+                $mensaje = 'Parcial actualizado correctamente.';
+            } else {
+                // id_tipo_aporte = 1 corresponde a Parcial ordinario
+                $sql = "INSERT INTO sw_aporte_evaluacion 
+                        (id_periodo_evaluacion, id_tipo_aporte, ap_nombre, ap_abreviatura, ap_ponderacion, ap_fecha_apertura, ap_fecha_cierre) 
+                        VALUES (?, 1, ?, ?, ?, ?, ?)";
+                $this->lectivoModel->query($sql, [
+                    $idPeriodo, $nombre, $abreviatura, $pesoNota, $fechaInicio, $fechaCierre
+                ]);
+                $mensaje = 'Parcial registrado correctamente.';
+            }
+
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => $mensaje
+            ]);
+        } catch (\Throwable $e) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'Error al guardar el parcial: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Elimina un parcial/aporte por su ID
+     */
+    public function eliminarParcial(int $id)
+    {
+        try {
+            $this->lectivoModel->query("DELETE FROM sw_aporte_evaluacion WHERE id_aporte_evaluacion = ?", [$id]);
+
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => 'Parcial eliminado correctamente.'
+            ]);
+        } catch (\Throwable $e) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'No se puede eliminar este parcial porque tiene insumos o calificaciones asociadas.'
             ], 400);
         }
     }

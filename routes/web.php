@@ -185,6 +185,12 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('api/periodos/:id', [DefinicionesController::class, 'getPeriodosPorLectivo']);
         Route::post('guardar-periodo', [DefinicionesController::class, 'storeOrUpdatePeriodo']);
         Route::post('eliminar-periodo/:id', [DefinicionesController::class, 'eliminarPeriodo']);
+
+        // Pestaña 3: Parciales y Bloques (Aportes de Evaluación)
+        Route::get('api/tipos-aporte', [DefinicionesController::class, 'getTiposAporte']);
+        Route::get('api/parciales/:id', [DefinicionesController::class, 'getParcialesPorPeriodo']);
+        Route::post('guardar-parcial', [DefinicionesController::class, 'storeOrUpdateParcial']);
+        Route::post('eliminar-parcial/:id', [DefinicionesController::class, 'eliminarParcial']);
     });
 });
 
