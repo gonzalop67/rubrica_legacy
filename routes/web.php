@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\Admin\AreaController;
+use App\Controllers\Admin\AsignaturaController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MenuController;
@@ -205,6 +206,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [AreaController::class, 'delete']);
         Route::post(':id/restore', [AreaController::class, 'restore']);
         Route::post(':id/destroy', [AreaController::class, 'destroy']);
+    });
+
+    // --- Módulo Asignaturas ---
+    Route::group(['prefix' => 'gestion-asignaturas'], function () {
+        Route::get('/', [AsignaturaController::class, 'index']);
+        Route::post('/', [AsignaturaController::class, 'store']);
+        Route::post(':id/update', [AsignaturaController::class, 'update']);
+        Route::post(':id/delete', [AsignaturaController::class, 'destroy']);
     });
 });
 
