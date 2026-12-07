@@ -39,7 +39,7 @@ class usuarios extends MySQL
 		return $cadena;
 	}
 
-	function existeUsuario($login, $clave)
+	function existeUsuario($login, $clave, $perfil)
 	{
 		$clave = encrypter::encrypt($clave);
 		$consulta = parent::consulta("SELECT u.id_usuario "
@@ -50,6 +50,7 @@ class usuarios extends MySQL
 			. "  AND p.id_perfil = up.id_perfil "
 			. "  AND us_login = '$login' "
 			. "  AND us_password = '$clave' "
+			. "  AND up.id_perfil = $perfil "
 			. "  AND us_activo = 1");
 		$num_total_registros = parent::num_rows($consulta);
 		return $num_total_registros > 0;

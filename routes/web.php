@@ -3,6 +3,7 @@
 use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
 use App\Controllers\Admin\DefinicionesController;
+use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
@@ -214,6 +215,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('/', [AsignaturaController::class, 'store']);
         Route::post(':id/update', [AsignaturaController::class, 'update']);
         Route::post(':id/delete', [AsignaturaController::class, 'destroy']);
+    });
+
+    // --- Módulo Especialidades ---
+    Route::group(['prefix' => 'gestion-especialidades'], function () {
+        Route::get('/', [EspecialidadController::class, 'index']);
+        Route::post('/', [EspecialidadController::class, 'store']);
+        Route::post(':id/update', [EspecialidadController::class, 'update']);
+        Route::post(':id/delete', [EspecialidadController::class, 'destroy']);
     });
 });
 

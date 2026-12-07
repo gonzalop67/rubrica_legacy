@@ -264,16 +264,31 @@ class selects extends MySQL
 
 	function cargarEspecialidades()
 	{
-		$consulta = parent::consulta("SELECT id_especialidad, es_figura FROM sw_especialidad e, sw_tipo_educacion t WHERE e.id_tipo_educacion = t.id_tipo_educacion AND id_periodo_lectivo = " . $this->id_periodo_lectivo . " ORDER BY id_especialidad ASC");
+		$idPeriodo = (int) $this->id_periodo_lectivo;
+
+		$sql = "SELECT DISTINCT 
+					e.id_especialidad, 
+					e.es_figura 
+				FROM sw_especialidad e 
+				INNER JOIN sw_sub_nivel_educacion t ON t.id = e.subnivel_id 
+				INNER JOIN sw_curso c ON c.id_especialidad = e.id_especialidad 
+				INNER JOIN sw_paralelo p ON p.id_curso = c.id_curso 
+				WHERE t.deleted_at IS NULL 
+				  AND p.id_periodo_lectivo = {$idPeriodo} 
+				ORDER BY t.orden ASC, e.es_orden ASC, e.id_especialidad ASC";
+
+		$consulta = parent::consulta($sql);
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
+
 		if ($num_total_registros > 0) {
 			while ($especialidades = parent::fetch_assoc($consulta)) {
-				$code = $especialidades["id_especialidad"];
-				$name = $especialidades["es_figura"];
+				$code = (int) $especialidades["id_especialidad"];
+				$name = htmlspecialchars($especialidades["es_figura"], ENT_QUOTES, 'UTF-8');
 				$cadena .= "<option value=\"$code\">$name</option>";
 			}
 		}
+
 		return $cadena;
 	}
 

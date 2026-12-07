@@ -307,28 +307,33 @@ class cursos extends MySQL
 
 	function cargarCursos()
 	{
-		$qry = "SELECT id_curso, 
-					   cu_nombre, 
-					   es_figura, 
-					   te_nombre, 
-					   cu_orden  
-				  FROM sw_curso cu, 
-				  	   sw_especialidad es, 
-					   sw_tipo_educacion te 
-				 WHERE es.id_especialidad = cu.id_especialidad 
-				   AND te.id_tipo_educacion = es.id_tipo_educacion 
-				   AND te.id_periodo_lectivo = $this->id_periodo_lectivo 
-				 ORDER BY cu_orden";
+		$idPeriodo = (int) $this->id_periodo_lectivo;
+
+		$qry = "SELECT cu.id_curso, 
+					   cu.cu_nombre, 
+					   es.es_figura, 
+					   sn.nombre AS te_nombre, 
+					   cu.cu_orden  
+				  FROM sw_curso cu
+				 INNER JOIN sw_especialidad es ON es.id_especialidad = cu.id_especialidad
+				 INNER JOIN sw_sub_nivel_educacion sn ON sn.id = es.subnivel_id
+				 WHERE sn.deleted_at IS NULL
+				   /* Descomenta la siguiente línea si solo quieres ver cursos con paralelos en el periodo activo: */
+				--    AND EXISTS (SELECT 1 FROM sw_paralelo p WHERE p.id_curso = cu.id_curso AND p.id_periodo_lectivo = {$idPeriodo}) 
+				 ORDER BY sn.orden ASC, cu.cu_orden ASC";
+
 		$consulta = parent::consulta($qry);
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
+
 		if ($num_total_registros > 0) {
 			while ($curso = parent::fetch_assoc($consulta)) {
-				$id = $curso["id_curso"];
-				$name = $curso["cu_nombre"];
-				$figura = $curso["es_figura"];
-				$nivel = $curso["te_nombre"];
-				$orden = $curso["cu_orden"];
+				$id     = (int) $curso["id_curso"];
+				$name   = htmlspecialchars($curso["cu_nombre"], ENT_QUOTES, 'UTF-8');
+				$figura = htmlspecialchars($curso["es_figura"], ENT_QUOTES, 'UTF-8');
+				$nivel  = htmlspecialchars($curso["te_nombre"], ENT_QUOTES, 'UTF-8');
+				$orden  = (int) $curso["cu_orden"];
+
 				$cadena .= "<tr data-index='$id' data-orden='$orden'>\n";
 				$cadena .= "<td>$id</td>\n";
 				$cadena .= "<td>$name</td>\n";
@@ -344,9 +349,10 @@ class cursos extends MySQL
 			}
 		} else {
 			$cadena .= "<tr>\n";
-			$cadena .= "<td colspan='4' align='center'>No se han definido cursos asociados a esta especialidad...</td>\n";
+			$cadena .= "<td colspan='5' align='center'>No se han definido cursos asociados a esta especialidad...</td>\n";
 			$cadena .= "</tr>\n";
 		}
+
 		return $cadena;
 	}
 

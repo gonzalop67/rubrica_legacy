@@ -14,10 +14,10 @@ $id_periodo_lectivo = $_POST['cboPeriodo'];
 $periodo_lectivo = new periodos_lectivos();
 $periodo_lectivo = $periodo_lectivo->obtenerPeriodoLectivo($id_periodo_lectivo);
 $id_modalidad = $periodo_lectivo->id_modalidad;
-//$id_perfil = $_POST['cboPerfil'];
+$id_perfil = $_POST['cboPerfil'];
 //consultar a la tabla usuario si existe un usuario en la tabla
 $_SESSION['usuario_logueado'] = false;
-if ($usuarios->existeUsuario($login, $clave)) {
+if ($usuarios->existeUsuario($login, $clave, $id_perfil)) {
 	$id_usuario = $usuarios->obtenerIdUsuario($login, $clave);
 	$datosUsuario = $usuarios->obtenerUsuario($id_usuario); // Ajusta al método de tu class.usuarios.php
 	
