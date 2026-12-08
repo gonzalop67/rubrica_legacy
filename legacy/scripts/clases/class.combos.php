@@ -697,16 +697,31 @@ AND a.id_curso = c.id_curso AND p.id_paralelo = $id_paralelo ORDER BY as_nombre"
 
 	function cargarAsignaturasPorParalelo($id_paralelo)
 	{
-		$consulta = parent::consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+		$idParalelo = (int) $id_paralelo;
+
+		$sql = "SELECT DISTINCT 
+					   a.as_nombre, 
+					   a.id_asignatura, 
+					   ac.ac_orden 
+				  FROM sw_asignatura a 
+				 INNER JOIN sw_asignatura_curso ac ON a.id_asignatura = ac.id_asignatura 
+				 INNER JOIN sw_paralelo p ON p.id_curso = ac.id_curso 
+				 WHERE p.id_paralelo = {$idParalelo} 
+				   AND ac.id_periodo_lectivo = p.id_periodo_lectivo 
+				 ORDER BY ac.ac_orden ASC";
+
+		$consulta = parent::consulta($sql);
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
+
 		if ($num_total_registros > 0) {
 			while ($asignatura = parent::fetch_assoc($consulta)) {
-				$code = $asignatura["id_asignatura"];
-				$name = $asignatura["as_nombre"];
+				$code = (int) $asignatura["id_asignatura"];
+				$name = htmlspecialchars($asignatura["as_nombre"], ENT_QUOTES, 'UTF-8');
 				$cadena .= "<option value=\"$code\">$name</option>";
 			}
 		}
+
 		return $cadena;
 	}
 

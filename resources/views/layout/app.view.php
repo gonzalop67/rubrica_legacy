@@ -32,6 +32,7 @@
     </script>
 
     <link rel="stylesheet" href="{{ $assetBase }}/bower_components/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/assets/template/jquery-ui/jquery-ui.css">
     <link rel="stylesheet" href="{{ $assetBase }}/bower_components/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/bower_components/Ionicons/css/ionicons.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/dist/css/AdminLTE.min.css">
@@ -176,6 +177,7 @@
     </div>
 
     <script src="{{ $assetBase }}/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script src="{{ $assetBase }}/assets/template/jquery-ui/jquery-ui.min.js"></script>
     <script src="{{ $assetBase }}/dist/js/adminlte.min.js"></script>
     <script src="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="{{ $assetBase }}/assets/datatables/datatables.js"></script>

@@ -1,8 +1,9 @@
 <?php
-include("clases/class.mysql.php");
-include("../funciones/funciones_sitio.php");
+require_once __DIR__ . '/clases/class.mysql.php';
+require_once __DIR__ . '/../funciones/funciones_sitio.php';
 
-$db = new mysql();
+global $db;
+$db = new MySQL();
 
 function truncar($numero, $digitos)
 {
@@ -13,9 +14,17 @@ function truncar($numero, $digitos)
 function existeExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, $pe_principal, $id_periodo_lectivo)
 {
 	global $db;
-	$qry = $db->consulta("SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND p.pe_principal = $pe_principal AND p.id_periodo_lectivo = $id_periodo_lectivo");
+	if (!$db) {
+		$db = new MySQL();
+	}
+
+	$qry = $db->consulta("SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND (p.id_tipo_periodo = $pe_principal OR p.pe_principal = $pe_principal) AND p.id_periodo_lectivo = $id_periodo_lectivo LIMIT 1");
 	$registro = $db->fetch_assoc($qry);
-	$id_rubrica_personalizada = $registro["id_rubrica_evaluacion"];
+	$id_rubrica_personalizada = $registro["id_rubrica_evaluacion"] ?? 0;
+
+	if ($id_rubrica_personalizada == 0) {
+		return false;
+	}
 
 	$qry = $db->consulta("SELECT re_calificacion FROM sw_rubrica_estudiante WHERE id_estudiante = $id_estudiante AND id_paralelo = $id_paralelo AND id_asignatura = $id_asignatura AND id_rubrica_personalizada = $id_rubrica_personalizada");
 	return ($db->num_rows($qry) > 0);
@@ -24,11 +33,18 @@ function existeExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 
 function obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, $pe_principal, $id_periodo_lectivo)
 {
 	global $db;
+	if (!$db) {
+		$db = new MySQL();
+	}
 
-	$query = "SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND id_tipo_periodo = $pe_principal AND p.id_periodo_lectivo = $id_periodo_lectivo";
+	$query = "SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND (p.id_tipo_periodo = $pe_principal OR p.pe_principal = $pe_principal) AND p.id_periodo_lectivo = $id_periodo_lectivo LIMIT 1";
 	$qry = $db->consulta($query);
 	$registro = $db->fetch_assoc($qry);
-	$id_rubrica_personalizada = $registro["id_rubrica_evaluacion"];
+	$id_rubrica_personalizada = $registro["id_rubrica_evaluacion"] ?? 0;
+
+	if ($id_rubrica_personalizada == 0) {
+		return 0;
+	}
 
 	$qry = $db->consulta("SELECT re_calificacion FROM sw_rubrica_estudiante WHERE id_estudiante = $id_estudiante AND id_paralelo = $id_paralelo AND id_asignatura = $id_asignatura AND id_rubrica_personalizada = $id_rubrica_personalizada");
 
@@ -36,7 +52,7 @@ function obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura,
 
 	if ($num_registros > 0) {
 		$rubrica_estudiante = $db->fetch_assoc($qry);
-		$calificacion = $rubrica_estudiante["re_calificacion"];
+		$calificacion = $rubrica_estudiante["re_calificacion"] ?? 0;
 	} else {
 		$calificacion = 0;
 	}
@@ -47,27 +63,31 @@ function obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura,
 function obtenerFechaCierreSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, $pe_principal, $id_periodo_lectivo)
 {
 	global $db;
-	// Obtencion de la fecha de cierre del aporte indicado por el campo pe_principal
+	if (!$db) {
+		$db = new MySQL();
+	}
+
+	// Obtencion de la fecha de cierre del aporte indicado por el tipo de periodo o pe_principal
 	$qry = $db->consulta("SELECT ac.ap_fecha_cierre 
-        FROM sw_periodo_evaluacion p, 
-             sw_aporte_evaluacion a, 
-             sw_aporte_paralelo_cierre ac,  
-             sw_paralelo pa 
-       WHERE a.id_periodo_evaluacion = p.id_periodo_evaluacion 
-         AND a.id_aporte_evaluacion = ac.id_aporte_evaluacion  
-         AND pa.id_paralelo = ac.id_paralelo 
-         AND pa.id_paralelo = $id_paralelo 
-         AND pe_principal = $pe_principal 
-         AND p.id_periodo_lectivo = $id_periodo_lectivo");
+        FROM sw_periodo_evaluacion p 
+       INNER JOIN sw_aporte_evaluacion a ON a.id_periodo_evaluacion = p.id_periodo_evaluacion 
+       INNER JOIN sw_aporte_paralelo_cierre ac ON a.id_aporte_evaluacion = ac.id_aporte_evaluacion 
+       WHERE ac.id_paralelo = $id_paralelo 
+         AND (p.id_tipo_periodo = $pe_principal OR p.pe_principal = $pe_principal)
+         AND p.id_periodo_lectivo = $id_periodo_lectivo
+       LIMIT 1");
+
 	$registro = $db->fetch_assoc($qry);
-	return $registro["ap_fecha_cierre"];
+	return $registro["ap_fecha_cierre"] ?? null;
 }
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+	session_start();
+}
 
-$id_paralelo = $_POST["id_paralelo"];
-$id_asignatura = $_POST["id_asignatura"];
-$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+$id_paralelo = (int) ($_POST["id_paralelo"] ?? 0);
+$id_asignatura = (int) ($_POST["id_asignatura"] ?? 0);
+$id_periodo_lectivo = (int) ($_SESSION["id_periodo_lectivo"] ?? 0);
 
 // Obtener el id_tipo_asignatura
 $qryString = "SELECT * FROM sw_asignatura WHERE id_asignatura = $id_asignatura";
@@ -78,12 +98,13 @@ if (empty($query)) {
 	die();
 }
 
-$id_tipo_asignatura = $db->fetch_object($query)->id_tipo_asignatura;
+$objAsignatura = $db->fetch_object($query);
+$id_tipo_asignatura = $objAsignatura ? $objAsignatura->id_tipo_asignatura : 1;
 
-//Aqui "construyo" la tabla con los datos de calificaciones de la asignatura seleccionada
+// Aqui "construyo" la tabla con los datos de calificaciones de la asignatura seleccionada
 $cadena = "";
 
-//Cabecera de la tabla
+// Cabecera de la tabla
 $cadena .= "<table class=\"table table-striped table-hover fuente9\">\n";
 $cadena .= "<thead>\n";
 $cadena .= "<th>Nro.</th>\n";
@@ -100,7 +121,7 @@ if ($id_tipo_asignatura == 1) { // Asignatura cuantitativa
 		}
 	}
 
-	//Imprimir Proyecto Integrador si existe
+	// Imprimir Proyecto Integrador si existe
 	$query = $db->consulta("SELECT pe_abreviatura, pe_ponderacion FROM sw_periodo_evaluacion WHERE id_tipo_periodo = 7 AND id_periodo_lectivo = " . $id_periodo_lectivo);
 	$num_total_registros = $db->num_rows($query);
 	if ($num_total_registros > 0) {
@@ -113,7 +134,7 @@ if ($id_tipo_asignatura == 1) { // Asignatura cuantitativa
 	$cadena .= "<th>NOTA F.</th>\n";
 	$cadena .= "<th>OBSER.</th>\n";
 
-	//Imprimir las cabeceras de exámenes supletorios
+	// Imprimir las cabeceras de examenes supletorios
 	$query = $db->consulta("SELECT pe_abreviatura FROM sw_periodo_evaluacion WHERE id_tipo_periodo IN (2, 3) AND id_periodo_lectivo = " . $id_periodo_lectivo);
 	$num_total_registros = $db->num_rows($query);
 	if ($num_total_registros > 0) {
@@ -135,7 +156,7 @@ if ($id_tipo_asignatura == 1) { // Asignatura cuantitativa
 
 $cadena .= "</thead>\n";
 
-//Cuerpo de la tabla
+// Cuerpo de la tabla
 $cadena .= "<tbody>\n";
 
 $consulta = $db->consulta("SELECT e.id_estudiante, es_apellidos, es_nombres, dg_abreviatura, es_retirado FROM sw_estudiante e, sw_def_genero dg, sw_estudiante_periodo_lectivo p WHERE dg.id_def_genero = e.id_def_genero AND e.id_estudiante = p.id_estudiante AND p.id_paralelo = $id_paralelo AND es_retirado = 'N' AND activo = 1 ORDER BY es_apellidos, es_nombres ASC");
@@ -157,30 +178,25 @@ if ($num_total_registros > 0) {
 		$cadena .= "<td>$id_estudiante</td>\n";
 		$cadena .= "<td>" . $apellidos . " " . $nombres . "</td>\n";
 
-		// Aquí va el código para calcular el promedio de cada subperiodo así como también
-		// el promedio ponderado de cada subperiodo
-
 		if ($id_tipo_asignatura == 1) {
 			$periodos_evaluacion = $db->consulta("SELECT id_periodo_evaluacion, pe_ponderacion FROM sw_periodo_evaluacion WHERE id_tipo_periodo IN (1, 7) AND id_periodo_lectivo = $id_periodo_lectivo ORDER BY pe_orden ASC");
 
 			$num_total_registros = $db->num_rows($periodos_evaluacion);
+			$suma_ponderados_subperiodos = 0;
 
 			if ($num_total_registros > 0) {
-
-				$suma_ponderados_subperiodos = 0;
 				while ($periodo = $db->fetch_object($periodos_evaluacion)) {
 					$id_periodo_evaluacion = $periodo->id_periodo_evaluacion;
 					$pe_ponderacion = $periodo->pe_ponderacion;
 
 					$qry = "SELECT id_aporte_evaluacion, ap_ponderacion FROM sw_periodo_evaluacion p, sw_aporte_evaluacion a WHERE p.id_periodo_evaluacion = a.id_periodo_evaluacion AND p.id_periodo_evaluacion = $id_periodo_evaluacion";
 					$aporte_evaluacion = $db->consulta($qry);
-					$num_total_registros = $db->num_rows($aporte_evaluacion);
+					$num_total_aportes = $db->num_rows($aporte_evaluacion);
+					$suma_ponderados = 0;
 
-					if ($num_total_registros > 0) {
-						// Aqui calculo los promedios y desplegar en la tabla
+					if ($num_total_aportes > 0) {
 						$suma_promedios = 0;
 						$contador_aportes = 0;
-						$suma_ponderados = 0;
 						while ($aporte = $db->fetch_object($aporte_evaluacion)) {
 							$contador_aportes++;
 							$ponderacion_aporte = $aporte->ap_ponderacion;
@@ -206,7 +222,6 @@ if ($num_total_registros > 0) {
 									}
 									$suma_rubricas += $calificacion;
 								}
-								// Aqui calculo el promedio del aporte de evaluacion
 								$promedio = truncar($suma_rubricas / $contador_rubricas, 2);
 								$ponderado = truncar($promedio * $ponderacion_aporte, 3);
 
@@ -216,13 +231,12 @@ if ($num_total_registros > 0) {
 						}
 					}
 
-					// Aqui se calculan las calificaciones del periodo de evaluacion
 					$calificacion_subperiodo = truncar($suma_ponderados, 2);
-					$nota_subperiodo = ($calificacion_subperiodo == 0) ? "" : substr($calificacion_subperiodo, 0, strpos($calificacion_subperiodo, '.') + 3);
+					$nota_subperiodo = ($calificacion_subperiodo == 0) ? "" : number_format($calificacion_subperiodo, 2, '.', '');
 					$cadena .= "<td align='left'>" . $nota_subperiodo . "</td>";
 
 					$calificacion_ponderada = $calificacion_subperiodo * $pe_ponderacion;
-					$nota_ponderada = ($calificacion_ponderada == 0) ? "" : substr($calificacion_ponderada, 0, strpos($calificacion_ponderada, '.') + 4);
+					$nota_ponderada = ($calificacion_ponderada == 0) ? "" : number_format(truncar($calificacion_ponderada, 3), 3, '.', '');
 					$cadena .= "<td align='left'>" . $nota_ponderada . "</td>";
 
 					$suma_ponderados_subperiodos += $calificacion_ponderada;
@@ -230,15 +244,14 @@ if ($num_total_registros > 0) {
 			}
 
 			$puntaje_final = truncar($suma_ponderados_subperiodos, 2);
-			$nota_final = ($puntaje_final == 0) ? "" : substr($puntaje_final, 0, strpos($puntaje_final, '.') + 3);
+			$nota_final = ($puntaje_final == 0) ? "" : number_format($puntaje_final, 2, '.', '');
 			$cadena .= "<td align='left'>" . $nota_final . "</td>\n";
 
 			// Desplegar la equivalencia final (APRUEBA, NO APRUEBA, SUPLETORIO, REMEDIAL)
-
 			$qry = "SELECT pe_nota_aprobacion FROM sw_periodo_lectivo WHERE id_periodo_lectivo = $id_periodo_lectivo";
 			$query = $db->consulta($qry);
 			$registro = $db->fetch_object($query);
-			$nota_minima = $registro->pe_nota_aprobacion;
+			$nota_minima = $registro ? (float) $registro->pe_nota_aprobacion : 7.0;
 
 			$observacion = "";
 			$total_registros = 0;
@@ -249,7 +262,7 @@ if ($num_total_registros > 0) {
 			if ($puntaje_final >= $nota_minima) {
 				$observacion = "APRUEBA";
 			} else {
-				// Consultar si el estudiante tiene que dar exámenes supletorios o remediales
+				// Consultar si el estudiante tiene que dar examenes supletorios o remediales
 				$qry = "SELECT * 
 					  FROM sw_equivalencia_supletorios 
 					 WHERE id_periodo_lectivo = $id_periodo_lectivo 
@@ -258,8 +271,8 @@ if ($num_total_registros > 0) {
 				$total_registros = $db->num_rows($query);
 
 				while ($registro = $db->fetch_object($query)) {
-					$rango_desde = $registro->rango_desde;
-					$rango_hasta = $registro->rango_hasta;
+					$rango_desde = (float) $registro->rango_desde;
+					$rango_hasta = (float) $registro->rango_hasta;
 					if ($puntaje_final >= $rango_desde && $puntaje_final <= $rango_hasta) {
 						$observacion = $registro->nombre_examen;
 					}
@@ -268,34 +281,34 @@ if ($num_total_registros > 0) {
 
 			$cadena .= "<td align='left'>" . $observacion . "</td>\n";
 
-			// Observación Final (Luego del periodo de evaluación de exámenes supletorios)
-
+			// Observacion Final (Luego del periodo de evaluacion de examenes supletorios)
 			$equiv_final = "";
 
 			if ($observacion != "APRUEBA") {
 				if ($observacion == "SUPLETORIO") {
-					// Determinar la nota del examen supletorio
+					$fecha_cierre_str = obtenerFechaCierreSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 2, $id_periodo_lectivo);
 
-					$fecha_actual = new DateTime("now");
-					$fecha_cierre = new DateTime(obtenerFechaCierreSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 2, $id_periodo_lectivo));
+					if (!empty($fecha_cierre_str)) {
+						$fecha_actual = new DateTime("now");
+						$fecha_cierre = new DateTime($fecha_cierre_str);
 
-					if ($fecha_actual >= $fecha_cierre) {
-						$examen_supletorio = obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 2, $id_periodo_lectivo);
+						if ($fecha_actual >= $fecha_cierre) {
+							$examen_supletorio = obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 2, $id_periodo_lectivo);
 
-						if ($examen_supletorio >= 7) {
-							// equivalencia final cualitativa
-							$equiv_final = "APRUEBA";
-						} else {
-							if ($total_registros == 1) {
-								$equiv_final = "NO APRUEBA";
+							if ($examen_supletorio >= 7) {
+								$equiv_final = "APRUEBA";
 							} else {
-								// Antigua LOEI
-								$examen_remedial = obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 3, $id_periodo_lectivo);
-
-								if ($examen_remedial >= 7) {
-									$equiv_final = "APRUEBA";
-								} else {
+								if ($total_registros == 1) {
 									$equiv_final = "NO APRUEBA";
+								} else {
+									// Antigua LOEI
+									$examen_remedial = obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 3, $id_periodo_lectivo);
+
+									if ($examen_remedial >= 7) {
+										$equiv_final = "APRUEBA";
+									} else {
+										$equiv_final = "NO APRUEBA";
+									}
 								}
 							}
 						}
@@ -310,13 +323,13 @@ if ($num_total_registros > 0) {
 						$equiv_final = "NO APRUEBA";
 					}
 				} else {
-					// No alcanza el puntaje mínimo
+					// No alcanza el puntaje minimo
 					$equiv_final = "NO APRUEBA";
 				}
 			}
 
-			$nota_supletorio = $examen_supletorio == 0 ? "" : substr($examen_supletorio, 0, strpos($examen_supletorio, '.') + 3);
-			$nota_remedial = $examen_remedial == 0 ? "" : substr($examen_remedial, 0, strpos($examen_remedial, '.') + 3);
+			$nota_supletorio = $examen_supletorio == 0 ? "" : number_format((float) $examen_supletorio, 2, '.', '');
+			$nota_remedial = $examen_remedial == 0 ? "" : number_format((float) $examen_remedial, 2, '.', '');
 
 			if ($total_registros == 1) {
 				$cadena .= "<td align='left'>" . $nota_supletorio . "</td>\n";
@@ -328,7 +341,7 @@ if ($num_total_registros > 0) {
 
 			$cadena .= "<td align='left'>" . $equiv_final . "</td>\n";
 		} else {
-			//Aqui consulto las asignaturas cualitativas
+			// Aqui consulto las asignaturas cualitativas
 			$periodos_evaluacion = $db->consulta("SELECT id_periodo_evaluacion FROM sw_periodo_evaluacion WHERE id_tipo_periodo = 1 AND id_periodo_lectivo = $id_periodo_lectivo ORDER BY pe_orden ASC");
 
 			$num_total_registros = $db->num_rows($periodos_evaluacion);
@@ -340,15 +353,11 @@ if ($num_total_registros > 0) {
 					$query = $db->consulta("SELECT calc_prom_subperiodo_cualitativa($id_periodo_evaluacion, $id_estudiante, $id_paralelo, $id_asignatura) AS promedio_sub_periodo");
 
 					$registro = $db->fetch_object($query);
-					$promedio_sub_periodo = $registro->promedio_sub_periodo;
+					$promedio_sub_periodo = $registro->promedio_sub_periodo ?? 0;
 
 					$query = $db->consulta("SELECT ref_cualitativa FROM sw_escala_referencial WHERE nota_cuantitativa = $promedio_sub_periodo");
 					$registro = $db->fetch_object($query);
-					if (empty($registro)) {
-						$ref_cualitativa = "";
-					} else {
-						$ref_cualitativa = $registro->ref_cualitativa;
-					}
+					$ref_cualitativa = empty($registro) ? "" : $registro->ref_cualitativa;
 
 					$cadena .= "<td align='left'>" . $ref_cualitativa . "</td>\n";
 				}
@@ -356,7 +365,7 @@ if ($num_total_registros > 0) {
 		}
 
 		$cadena .= "</tr>\n";
-	} // fin while ($paralelo = $db->fetch_object($consulta))
+	}
 }
 
 $cadena .= "</tbody>\n";

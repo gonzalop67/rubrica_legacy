@@ -2,6 +2,7 @@
 
 use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
+use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
@@ -223,6 +224,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('/', [EspecialidadController::class, 'store']);
         Route::post(':id/update', [EspecialidadController::class, 'update']);
         Route::post(':id/delete', [EspecialidadController::class, 'destroy']);
+    });
+
+    // --- Módulo Cursos ---
+    Route::group(['prefix' => 'gestion-cursos'], function () {
+        Route::get('/', [CursoController::class, 'index']);
+        Route::post('/', [CursoController::class, 'store']);
+        Route::post('reordenar', [CursoController::class, 'reordenar']);
+        Route::post(':id/update', [CursoController::class, 'update']);
+        Route::post(':id/delete', [CursoController::class, 'destroy']);
     });
 });
 
