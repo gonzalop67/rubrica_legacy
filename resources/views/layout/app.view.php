@@ -81,6 +81,17 @@
                 </a>
                 <div class="navbar-custom-menu">
                     <ul class="nav navbar-nav">
+                        <!-- ================================================================= -->
+                        <!-- NUEVO: ACCESO DIRECTO PARA CAMBIAR PERIODO LECTIVO -->
+                        <!-- ================================================================= -->
+                        <li class="dropdown tasks-menu" data-toggle="tooltip" data-placement="bottom"
+                            title="Cambiar Periodo Lectivo">
+                            <a
+                                href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=calificaciones/view_cambiar_periodo_lectivo.php&nivel=0">
+                                <i class="fa fa-calendar"></i>
+                            </a>
+                        </li>
+
                         <li class="dropdown user user-menu">
                             <a href="#" class="dropdown-toggle" data-toggle="dropdown">
                                 <img src="{{ $userImage }}" class="user-image" alt="User Image">
@@ -112,6 +123,10 @@
                 </div>
 
                 <ul class="sidebar-menu" data-widget="tree">
+                    <li class="header" style="font-size: 1.2rem; text-align: center; color: white; padding-top: 4px">
+                        <?php echo $nombrePeriodoLectivo; ?>
+                    </li>
+
                     <li>
                         <a
                             href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=dashboard.php&nivel=0">

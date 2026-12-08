@@ -111,11 +111,40 @@ class Controller
 
         $assetBase = rtrim(str_replace(['\\', '/public'], ['/', ''], dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 
+        // 3. Periodo lectivo y Subnivel de educación (migrado desde sw_ofertas_educativas)
+        $periodo = $db->query(
+            "SELECT pl.*, sn.nombre AS subnivel_nombre 
+             FROM sw_periodo_lectivo pl 
+             LEFT JOIN sw_sub_nivel_educacion sn ON sn.id = pl.subnivel_id 
+             WHERE pl.id_periodo_lectivo = ?",
+            [$idPeriodo],
+            'i'
+        )->first();
+
+        $aniosPeriodo         = '';
+        $nombrePeriodoLectivo = 'Sin periodo';
+        $nombreOferta         = $periodo['subnivel_nombre'] ?? '';
+
+        if ($periodo) {
+            $aniosPeriodo = $periodo['pe_anio_inicio'] . ' - ' . $periodo['pe_anio_fin'];
+
+            $mesesAbrev   = [0, "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            $fechaInicial = explode("-", (string) ($periodo['pe_fecha_inicio'] ?? ''));
+            $fechaFinal   = explode("-", (string) ($periodo['pe_fecha_fin'] ?? ''));
+
+            if (count($fechaInicial) >= 2 && count($fechaFinal) >= 2) {
+                $mesIni  = $mesesAbrev[(int) $fechaInicial[1]] ?? '';
+                $mesFin  = $mesesAbrev[(int) $fechaFinal[1]] ?? '';
+                $nombrePeriodoLectivo = trim("{$mesIni} {$fechaInicial[0]} - {$mesFin} {$fechaFinal[0]}");
+            }
+        }
+
         $this->blade->share([
             'nombreUsuario'         => $nombreUsuario,
             'userImage'             => $userImage,
             'nombrePerfil'          => $nombrePerfil,
             'aniosPeriodoLectivo'   => $aniosPeriodo,
+            'nombrePeriodoLectivo'  => $nombrePeriodoLectivo,
             'nombreOfertaEducativa' => $nombreOferta,
             'menusSidebar'          => $menusPadre,
             'idUsuarioEnc'          => urlencode($idUsuarioEnc),

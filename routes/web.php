@@ -9,6 +9,7 @@ use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
 use App\Controllers\Admin\OfertasEducativasController;
+use App\Controllers\Admin\ParaleloController;
 use App\Controllers\Admin\PermisoController;
 use App\Controllers\Admin\RolController;
 use App\Controllers\Admin\SubnivelEducacionController;
@@ -233,6 +234,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('reordenar', [CursoController::class, 'reordenar']);
         Route::post(':id/update', [CursoController::class, 'update']);
         Route::post(':id/delete', [CursoController::class, 'destroy']);
+    });
+
+    // --- Módulo Paralelos ---
+    Route::group(['prefix' => 'gestion-paralelos'], function () {
+        Route::get('/', [ParaleloController::class, 'index']);
+        Route::post('/', [ParaleloController::class, 'store']);
+        Route::post('reordenar', [ParaleloController::class, 'reordenar']);
+        Route::post(':id/update', [ParaleloController::class, 'update']);
+        Route::post(':id/delete', [ParaleloController::class, 'destroy']);
     });
 });
 

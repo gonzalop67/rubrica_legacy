@@ -54,18 +54,19 @@ if ($db->num_rows($result) > 0) {
             $suma_total += $numero_total;
 
             // Obtener el numero de mujeres
-            $query = "SELECT id_def_genero, COUNT(*) AS numero FROM sw_estudiante_periodo_lectivo ep, sw_estudiante e WHERE e.id_estudiante = ep.id_estudiante AND ep.id_paralelo = $id_paralelo AND activo = 1 AND id_def_genero = 1 GROUP BY id_def_genero ORDER BY id_def_genero";
+            $query = "SELECT COUNT(*) AS numero FROM sw_estudiante_periodo_lectivo ep, sw_estudiante e WHERE e.id_estudiante = ep.id_estudiante AND ep.id_paralelo = $id_paralelo AND activo = 1 AND id_def_genero = 1";
             $consulta = $db->consulta($query);
             $registro = $db->fetch_assoc($consulta);
 
-            $numero_mujeres = $registro["numero"];
+            $numero_mujeres = (int) ($registro["numero"] ?? 0);
             $suma_mujeres += $numero_mujeres;
 
             // Obtener el numero de hombres
-            $query = "SELECT id_def_genero, COUNT(*) AS numero FROM sw_estudiante_periodo_lectivo ep, sw_estudiante e WHERE e.id_estudiante = ep.id_estudiante AND ep.id_paralelo = $id_paralelo AND activo = 1 AND id_def_genero = 2 GROUP BY id_def_genero ORDER BY id_def_genero";
+            $query = "SELECT COUNT(*) AS numero FROM sw_estudiante_periodo_lectivo ep, sw_estudiante e WHERE e.id_estudiante = ep.id_estudiante AND ep.id_paralelo = $id_paralelo AND activo = 1 AND id_def_genero = 2";
             $consulta = $db->consulta($query);
             $registro = $db->fetch_assoc($consulta);
-            $numero_hombres = $registro["numero"];
+
+            $numero_hombres = (int) ($registro["numero"] ?? 0);
             $suma_hombres += $numero_hombres;
 
             $cadena .= "<td>$nombre_paralelo</td>\n";
