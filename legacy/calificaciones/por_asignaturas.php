@@ -41,9 +41,6 @@
 	/* ==========================================
    CONGELAR FILAS SUPERIORES (EJE VERTICAL)
    ========================================== */
-	/* En lugar de congelar los <th> de forma individual por fila con 'top' manual,
-   congelamos el bloque general <thead> completo para que el navegador mantenga 
-   las 3 filas unidas sin importar cuánto midan en píxeles. */
 	thead {
 		position: -webkit-sticky;
 		position: sticky !important;
@@ -51,13 +48,10 @@
 		z-index: 20;
 	}
 
-	/* Forzamos a todos los th a comportarse de manera uniforme dentro del bloque pegajoso */
 	thead tr th {
 		position: relative;
-		/* Mantiene su posición relativa dentro del thead congelado */
 		border-top: 1px solid #AAA;
 		background-color: #F2F2F2 !important;
-		/* Color gris unificado para toda la cabecera */
 		box-sizing: border-box;
 	}
 
@@ -82,7 +76,6 @@
 		position: -webkit-sticky;
 		position: sticky !important;
 		left: 45px !important;
-		/* Acoplado milimétricamente al ancho de la col 1 */
 		z-index: 10;
 		width: 260px !important;
 		min-width: 260px !important;
@@ -95,8 +88,7 @@
 
 	/* ==========================================
    INTERSECCIÓN CRÍTICA (Las esquinas superiores)
-   Al congelar el 'thead' por completo, las esquinas solo necesitan un z-index 
-   superior para que los nombres de los alumnos no pasen sobre 'Nro.' ni 'Nómina' */
+   ========================================== */
 	thead .col-fija-1,
 	thead .col-fija-2 {
 		z-index: 30 !important;
@@ -114,31 +106,35 @@
 </style>
 <div class="content-wrapper">
 	<?php
-	ini_set('display_errors', 1);
-	error_reporting(E_ALL);
-	// 1. Conexión a la base de datos
-	require_once("scripts/clases/class.mysql.php");
-	$db = new MySQL;
+	if (!class_exists('MySQL')) {
+		require_once __DIR__ . '/../scripts/clases/class.mysql.php';
+	}
 
-	function cargarParalelosEspecialidad(int $id_periodo_lectivo)
+	function cargarParalelosEspecialidad($id_periodo_lectivo)
 	{
-		global $db;
+		// Instanciamos directamente aquí para evitar problemas de ámbito local al incluirse desde admin.php
+		$db = new MySQL();
 
-		// Usamos JOINs explícitos para optimizar la indexación de la base de datos
+		$id_periodo = (int) $id_periodo_lectivo;
+		if ($id_periodo <= 0) {
+			return "<option value=''>-- Periodo lectivo no definido en sesión --</option>";
+		}
+
+		// Usamos LEFT JOIN en sub_nivel_educacion para evitar descartar especialidades sin subnivel
 		$sql = "SELECT e.es_nombre, 
-                   e.es_figura, 
-                   c.cu_nombre, 
-                   p.id_paralelo, 
-                   p.pa_nombre, 
-                   p.pa_orden, 
-                   j.jo_nombre
-              FROM sw_paralelo p
-              INNER JOIN sw_curso c ON p.id_curso = c.id_curso
-              INNER JOIN sw_especialidad e ON c.id_especialidad = e.id_especialidad
-              INNER JOIN sw_tipo_educacion t ON e.id_tipo_educacion = t.id_tipo_educacion
-              INNER JOIN sw_jornada j ON j.id_jornada = p.id_jornada
-             WHERE t.id_periodo_lectivo = $id_periodo_lectivo 
-             ORDER BY p.pa_orden ASC";
+                       e.es_figura, 
+                       c.cu_nombre, 
+                       p.id_paralelo, 
+                       p.pa_nombre, 
+                       p.pa_orden, 
+                       j.jo_nombre
+                  FROM sw_paralelo p
+            INNER JOIN sw_curso c ON p.id_curso = c.id_curso
+            INNER JOIN sw_especialidad e ON c.id_especialidad = e.id_especialidad
+             LEFT JOIN sw_sub_nivel_educacion t ON e.subnivel_id = t.id
+            INNER JOIN sw_jornada j ON j.id_jornada = p.id_jornada
+                 WHERE p.id_periodo_lectivo = $id_periodo 
+              ORDER BY p.pa_orden ASC";
 
 		$consulta = $db->consulta($sql);
 		$num_total_registros = $db->num_rows($consulta);
@@ -147,11 +143,7 @@
 		if ($num_total_registros > 0) {
 			while ($paralelos = $db->fetch_assoc($consulta)) {
 				$code = $paralelos["id_paralelo"];
-
-				// Construcción limpia usando interpolación de variables
 				$name = "{$paralelos['cu_nombre']} {$paralelos['pa_nombre']} - {$paralelos['es_figura']} - {$paralelos['jo_nombre']}";
-
-				// Concatenación segura evitando escapar comillas dobles innecesariamente
 				$cadena .= "<option value='{$code}'>{$name}</option>";
 			}
 		}
@@ -161,19 +153,19 @@
 	<!-- Main content -->
 	<section class="content">
 		<div id="titulo_pagina">
-			<?php echo "REPORTE " . $_SESSION['titulo_pagina'] ?>
+			<?php echo "REPORTE " . ($_SESSION['titulo_pagina'] ?? 'POR ASIGNATURAS'); ?>
 		</div>
 		<div id="barra_principal">
 			<label for="selector-paralelo">Seleccione el Paralelo:</label>
 			<select id="selector-paralelo">
 				<option value="">-- Seleccione una opción --</option>
-				<?php echo cargarParalelosEspecialidad($_SESSION['id_periodo_lectivo']); ?>
+				<?php echo cargarParalelosEspecialidad($_SESSION['id_periodo_lectivo'] ?? 0); ?>
 			</select>
 			<label for="selector-asignatura">Seleccione la Asignatura:</label>
 			<select id="selector-asignatura" disabled>
 				<option value="">-- Seleccione primero un paralelo --</option>
 			</select>
-			<a id="btn-excel-php" href="#" target="_blank" style="display:none; margin-left: 10px; padding: 5px 10px; background-color: #28a745; color: white; text-decoration: none; border-radius: 4px; font-family: Arial; font-size: 9pt;">
+			<a id="btn-excel-php" href="#" style="display:none; margin-left: 10px; padding: 5px 10px; background-color: #28a745; color: white; text-decoration: none; border-radius: 4px; font-family: Arial; font-size: 9pt;">
 				Descargar Excel (.xlsx)
 			</a>
 		</div>
@@ -201,6 +193,9 @@
 		const resultado = document.getElementById("resultado-reporte");
 		const btnExcel = document.getElementById("btn-excel-php");
 
+		// Ruta pública que el Router redirige automáticamente hacia /legacy/calificaciones
+		const BASE_URL_CALIFICACIONES = "/rubrica/calificaciones";
+
 		// Evento 1: Cambia el Paralelo -> Carga las Asignaturas
 		selParalelo.addEventListener("change", () => {
 			const idParalelo = selParalelo.value;
@@ -209,33 +204,37 @@
 			selAsignatura.innerHTML = '<option value="">-- Seleccione primero un paralelo --</option>';
 			selAsignatura.disabled = true;
 			if (btnExcel) btnExcel.style.display = "none";
-			resultado.innerHTML = '<p style="color: #666;">Seleccione un paralelo y una asignatura para ver las calificaciones.</p>';
+			resultado.innerHTML = '<p style="color: #666; text-align: center;">Seleccione un paralelo y una asignatura para ver las calificaciones.</p>';
 
 			if (!idParalelo) return;
 
 			// MOSTRAR LOADER
 			loader.style.display = "block";
-			resultado.innerHTML = ""; // Limpiamos el texto mientras carga
+			resultado.innerHTML = "";
 
 			// Petición AJAX para obtener las opciones del select de asignaturas
-			fetch("procesar_filtros.php", {
+			fetch(`${BASE_URL_CALIFICACIONES}/procesar_filtros.php`, {
 					method: "POST",
 					headers: {
 						"Content-Type": "application/x-www-form-urlencoded"
 					},
 					body: `accion=cargar_asignaturas&id_paralelo=${encodeURIComponent(idParalelo)}`
 				})
-				.then(response => response.text())
+				.then(response => {
+					if (!response.ok) {
+						throw new Error(`Error HTTP ${response.status} al cargar asignaturas`);
+					}
+					return response.text();
+				})
 				.then(htmlOpciones => {
 					selAsignatura.innerHTML = htmlOpciones;
-					selAsignatura.disabled = false; // Activamos el campo
+					selAsignatura.disabled = false;
 				})
 				.catch(error => {
 					console.error("Error cargando asignaturas:", error);
-					resultado.innerHTML = '<p style="color: #dd4b39;">Error al cargar asignaturas.</p>';
+					resultado.innerHTML = '<p style="color: #dd4b39; text-align: center;">Error al cargar asignaturas. Verifique la ruta de procesar_filtros.php.</p>';
 				})
 				.finally(() => {
-					// OCULTAR LOADER (Se ejecuta siempre al terminar)
 					loader.style.display = "none";
 				});
 		});
@@ -244,28 +243,27 @@
 		selAsignatura.addEventListener("change", () => {
 			const idParalelo = selParalelo.value;
 			const idAsignatura = selAsignatura.value;
-			const idPeriodoLectivo = selPeriodoLectivo ? selPeriodoLectivo.value : "";
+			const idPeriodoLectivo = selPeriodoLectivo ? selPeriodoLectivo.value : "<?php echo (int)($_SESSION['id_periodo_lectivo'] ?? 0); ?>";
 
 			// Validar que ambos selectores tengan un valor válido antes de enviar
 			if (!idParalelo || !idAsignatura) {
 				if (btnExcel) btnExcel.style.display = "none";
-				resultado.innerHTML = '<p style="color: #666;">Seleccione un paralelo y una asignatura para ver las calificaciones.</p>';
+				resultado.innerHTML = '<p style="color: #666; text-align: center;">Seleccione un paralelo y una asignatura para ver las calificaciones.</p>';
 				return;
 			}
 
 			// MOSTRAR LOADER y ocultar botón de Excel mientras se procesa la nueva petición
 			loader.style.display = "block";
 			if (btnExcel) btnExcel.style.display = "none";
-			resultado.innerHTML = ""; // Limpiamos la tabla o mensajes previos
+			resultado.innerHTML = "";
 
-			// Usar URLSearchParams para asegurar el correcto mapeo de los datos en $_POST
 			const datosPost = new URLSearchParams();
 			datosPost.append('id_paralelo', idParalelo);
 			datosPost.append('id_asignatura', idAsignatura);
 			datosPost.append('id_periodo_lectivo', idPeriodoLectivo);
 
-			// Petición AJAX enviando los dos identificadores al script del reporte
-			fetch("obtener_reporte.php", {
+			// Petición AJAX enviando los identificadores al script del reporte
+			fetch(`${BASE_URL_CALIFICACIONES}/obtener_reporte.php`, {
 					method: "POST",
 					headers: {
 						"Content-Type": "application/x-www-form-urlencoded"
@@ -279,22 +277,20 @@
 					return response.text();
 				})
 				.then(htmlTabla => {
-					// Reemplaza el contenedor interno con la estructura de la tabla dinámica
 					resultado.innerHTML = htmlTabla;
 
 					// Si la respuesta contiene una tabla válida, configuramos y mostramos el botón Excel
 					if (btnExcel && resultado.querySelector("table")) {
-						btnExcel.href = `calificaciones/exportar_phpspreadsheet.php?id_paralelo=${encodeURIComponent(idParalelo)}&id_asignatura=${encodeURIComponent(idAsignatura)}&id_periodo_lectivo=${encodeURIComponent(idPeriodoLectivo)}`;
+						btnExcel.href = `${BASE_URL_CALIFICACIONES}/exportar_phpspreadsheet.php?id_paralelo=${encodeURIComponent(idParalelo)}&id_asignatura=${encodeURIComponent(idAsignatura)}&id_periodo_lectivo=${encodeURIComponent(idPeriodoLectivo)}`;
 						btnExcel.style.display = "inline-block";
 					}
 				})
 				.catch(error => {
 					console.error("Error:", error);
-					resultado.innerHTML = '<p style="color: #dd4b39;">Error al generar el reporte de la asignatura. Verifique los registros de PHP.</p>';
+					resultado.innerHTML = '<p style="color: #dd4b39; text-align: center;">Error al generar el reporte de la asignatura. Verifique los registros de PHP.</p>';
 					if (btnExcel) btnExcel.style.display = "none";
 				})
 				.finally(() => {
-					// OCULTAR LOADER (Se ejecuta siempre al terminar)
 					loader.style.display = "none";
 				});
 		});

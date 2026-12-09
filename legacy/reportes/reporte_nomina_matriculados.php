@@ -4,6 +4,11 @@ require_once '../scripts/clases/class.mysql.php';
 require_once '../scripts/clases/class.institucion.php';
 require_once '../scripts/clases/class.periodos_lectivos.php';
 
+// Función auxiliar compatible con PHP 8.2+ para reemplazar utf8_decode()
+function toIso($texto) {
+  return mb_convert_encoding((string)$texto, 'ISO-8859-1', 'UTF-8');
+}
+
 class PDF extends FPDF
 {
   var $nombreInstitucion = "";
@@ -25,10 +30,15 @@ class PDF extends FPDF
   {
     //Logo Izquierda
     // $this->Image('ministerio.png',10,18,33);
-    $this->Image('logo-presidencia-noboa.jpg', 10, 5, 33);
-    //Logo Derecha
-    $logoInstitucion = dirname(dirname(__FILE__)) . '/public/uploads/' . $this->logoInstitucion;
-    $this->Image($logoInstitucion, 210 - 40, 5, 23);
+    if (file_exists('logo-presidencia-noboa.jpg')) {
+      $this->Image('logo-presidencia-noboa.jpg', 10, 5, 33);
+    }
+
+    //Logo Derecha (sube 3 niveles hasta /home/colegion/public_html/rubrica)
+    $logoInstitucion = dirname(__FILE__, 3) . '/public/uploads/' . $this->logoInstitucion;
+    if (!empty($this->logoInstitucion) && file_exists($logoInstitucion)) {
+      $this->Image($logoInstitucion, 210 - 40, 5, 23);
+    }
 
     //Nombre de la IE
     $this->SetFont('Times', 'B', 14);
@@ -46,7 +56,7 @@ class PDF extends FPDF
     $this->Ln(5);
     //Telefono de la IE
     $this->SetFont('Arial', 'I', 11);
-    $title = utf8_decode("Teléfono: ") . $this->telefonoInstitucion;
+    $title = toIso("Teléfono: ") . $this->telefonoInstitucion;
     $w = $this->GetStringWidth($title);
     $this->SetX((210 - $w) / 2);
     $this->Cell($w, 10, $title, 0, 0, 'C');
@@ -69,7 +79,7 @@ class PDF extends FPDF
     $this->Ln(5);
     //Año Lectivo
     $this->SetFont('Times', '', 12);
-    $title = utf8_decode("AÑO LECTIVO: " . $this->nombrePeriodoLectivo);
+    $title = toIso("AÑO LECTIVO: " . $this->nombrePeriodoLectivo);
     $w = $this->GetStringWidth($title);
     $this->SetX((210 - $w) / 2);
     $this->Cell($w, 10, $title, 0, 0, 'C');
@@ -83,7 +93,7 @@ class PDF extends FPDF
     $this->Ln(5);
     //Nombre del Curso
     $this->SetFont('Times', '', 12);
-    $title = utf8_decode($this->nombreCurso);
+    $title = toIso($this->nombreCurso);
     $w = $this->GetStringWidth($title);
     $this->SetX((210 - $w) / 2);
     $this->Cell($w, 10, $title, 0, 0, 'C');
@@ -99,12 +109,12 @@ class PDF extends FPDF
     //Cabeceras de las columnas
     $this->SetFont('Arial', 'B', 9);
     $y = $this->GetY();
-    $this->Cell(14, 8, utf8_decode("N°"), 1, 0, 'C');
-    $this->Multicell(80, 4, utf8_decode("NÓMINA DE ESTUDIANTES") . "\n(apellidos y nombres)", 1, 'C');
+    $this->Cell(14, 8, toIso("N°"), 1, 0, 'C');
+    $this->Multicell(80, 4, toIso("NÓMINA DE ESTUDIANTES") . "\n(apellidos y nombres)", 1, 'C');
     $this->SetXY(104, $y);
-    $this->Multicell(24, 4, utf8_decode("N° DE\nMATRÍCULA"), 1, 'C');
+    $this->Multicell(24, 4, toIso("N° DE\nMATRÍCULA"), 1, 'C');
     $this->SetXY(128, $y);
-    $this->Cell(62, 8, utf8_decode("CÉDULA/PASAPORTE"), 1, 0, 'C');
+    $this->Cell(62, 8, toIso("CÉDULA/PASAPORTE"), 1, 0, 'C');
     $this->Ln();
   }
 
@@ -117,15 +127,17 @@ class PDF extends FPDF
     $this->SetFont('Arial', '', 6);
     $text = "Dirección: Av. Amazonas N34-451 y Av. Atahualpa.";
     $w = $this->GetStringWidth($text);
-    $this->Cell($w, 7, utf8_decode($text), 0, 0, 'L');
+    $this->Cell($w, 7, toIso($text), 0, 0, 'L');
     $this->Ln(3);
     $text = "Código postal: 170507 / Quito-Ecuador";
-    $this->Cell($w, 7, utf8_decode($text), 0, 0, 'L');
+    $this->Cell($w, 7, toIso($text), 0, 0, 'L');
     $this->Ln(3);
     $text = "Teléfono: 593-2-396-1300 / www.educacion.gob.ec";
-    $this->Cell($w, 7, utf8_decode($text), 0, 0, 'L');
-    //Logo Izquierda
-    $this->Image('escudo-ecuador.jpg', 145, 258, 36);
+    $this->Cell($w, 7, toIso($text), 0, 0, 'L');
+    //Logo Derecha
+    if (file_exists('escudo-ecuador.jpg')) {
+      $this->Image('escudo-ecuador.jpg', 145, 258, 36);
+    }
   }
 }
 
@@ -139,13 +151,13 @@ session_start();
 $id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
 
 $institucion = new institucion();
-$nombreInstitucion = utf8_decode($institucion->obtenerNombreInstitucion());
-$direccionInstitucion = utf8_decode($institucion->obtenerDireccionInstitucion());
-$telefonoInstitucion = utf8_decode($institucion->obtenerTelefonoInstitucion());
+$nombreInstitucion = toIso($institucion->obtenerNombreInstitucion());
+$direccionInstitucion = toIso($institucion->obtenerDireccionInstitucion());
+$telefonoInstitucion = toIso($institucion->obtenerTelefonoInstitucion());
 $AMIEInstitucion = $institucion->obtenerAMIEInstitucion();
 $ciudadInstitucion = $institucion->obtenerCiudadInstitucion();
-$nombreRector = utf8_decode($institucion->obtenerNombreRector());
-$nombreSecretario = utf8_decode($institucion->obtenerNombreSecretario());
+$nombreRector = toIso($institucion->obtenerNombreRector());
+$nombreSecretario = toIso($institucion->obtenerNombreSecretario());
 $logoInstitucion = $institucion->obtenerLogoInstitucion();
 
 $periodo_lectivo = new periodos_lectivos();
@@ -241,7 +253,7 @@ while ($row = $db->fetch_assoc($qry)) {
   $cedula = $row["es_cedula"];
   $pdf->Cell(14, 6, $contador, 1, 0, 'C');
   if (strlen($nombreEstudiante) > 40) $pdf->SetFont('Times', '', 8);
-  $pdf->Cell(80, 6, utf8_decode($nombreEstudiante), 1, 0, 'L');
+  $pdf->Cell(80, 6, toIso($nombreEstudiante), 1, 0, 'L');
   $pdf->SetFont('Times', '', 9);
   $pdf->Cell(24, 6, $matricula, 1, 0, 'C');
   $pdf->Cell(62, 6, $cedula, 1, 0, 'L');

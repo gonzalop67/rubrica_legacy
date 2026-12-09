@@ -335,20 +335,23 @@ if ($es_intensivo == 1) {
      $pdf->Cell(80, 5, "CALIFICACIONES CUALITATIVAS", 1, 0, 'C', 1);
      $pdf->Ln();
 
-     $asignaturas = $db->consulta("SELECT a.id_asignatura, 
-                                        a.id_tipo_asignatura,
-                                        as_nombre,
-                                        ar_nombre 
-                                   FROM sw_asignatura_curso ac, 
-                                        sw_paralelo p, 
-                                        sw_asignatura a,
-                                        sw_area ar
-                                   WHERE ac.id_curso = p.id_curso 
-                                   AND ac.id_asignatura = a.id_asignatura
-                                   AND ar.id_area = a.id_area
-                                   AND a.id_tipo_asignatura = 1 
-                                   AND id_paralelo = $id_paralelo 
-                                   ORDER BY ac_orden");
+     $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura, 
+                                     a.id_tipo_asignatura,
+                                     as_nombre,
+                                     ar_nombre,
+                                     ac.ac_orden
+                                FROM sw_asignatura_curso ac, 
+                                     sw_paralelo p, 
+                                     sw_asignatura a,
+                                     sw_area ar
+                               WHERE ac.id_curso = p.id_curso 
+                                 AND ac.id_asignatura = a.id_asignatura
+                                 AND ar.id_area = a.id_area 
+                                 AND a.id_tipo_asignatura = 1 
+                                 AND ac.id_periodo_lectivo = $id_periodo_lectivo
+                                 AND p.id_paralelo = $id_paralelo 
+                               ORDER BY ac.ac_orden");
+
      $numero_asignaturas = $db->num_rows($asignaturas);
      $suma_promedios = 0;
      $contador_no_aprueba = 0;
@@ -398,11 +401,12 @@ if ($es_intensivo == 1) {
           while ($per_comp = $db->fetch_object($periodo_eval_comp)) {
                $id_periodo_evaluacion = $per_comp->id_periodo_evaluacion;
 
-               $asignaturas = $db->consulta("SELECT a.id_asignatura 
+               $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura 
 								  FROM sw_asignatura a, 
 									  sw_asignatura_curso ac, 
 									  sw_paralelo p 
 								 WHERE a.id_asignatura = ac.id_asignatura 
+                                           AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 								   AND p.id_curso = ac.id_curso 
 								   AND a.id_tipo_asignatura = 1
 								   AND p.id_paralelo = $id_paralelo 
@@ -457,7 +461,7 @@ if ($es_intensivo == 1) {
 
      $pdf->Ln();
 
-     $asignaturas = $db->consulta("SELECT a.id_asignatura, 
+     $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura, 
                                           a.id_tipo_asignatura,
                                           as_nombre,
                                           ar_nombre 
@@ -466,7 +470,8 @@ if ($es_intensivo == 1) {
                                           sw_asignatura a,
                                           sw_area ar
                                     WHERE ac.id_curso = p.id_curso 
-                                      AND ac.id_asignatura = a.id_asignatura
+                                      AND ac.id_asignatura = a.id_asignatura 
+                                      AND ac.id_periodo_lectivo = $id_periodo_lectivo 
                                       AND ar.id_area = a.id_area 
                                       AND id_paralelo = $id_paralelo 
                                     ORDER BY ac_orden");
@@ -542,13 +547,14 @@ if ($es_intensivo == 1) {
           while ($per_comp = $db->fetch_object($periodo_eval_comp)) {
                $id_periodo_evaluacion = $per_comp->id_periodo_evaluacion;
 
-               $asignaturas = $db->consulta("SELECT a.id_asignatura 
+               $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura 
 								  FROM sw_asignatura a, 
 									  sw_asignatura_curso ac, 
 									  sw_paralelo p 
 								 WHERE a.id_asignatura = ac.id_asignatura 
 								   AND p.id_curso = ac.id_curso 
-								   AND a.id_tipo_asignatura = 1
+								   AND a.id_tipo_asignatura = 1 
+                                           AND ac.id_periodo_lectivo = $id_periodo_lectivo
 								   AND p.id_paralelo = $id_paralelo 
 								 ORDER BY ac_orden");
                $total_asignaturas = $db->num_rows($asignaturas);

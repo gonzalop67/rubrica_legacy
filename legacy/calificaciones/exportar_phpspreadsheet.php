@@ -13,7 +13,8 @@ function truncarDosDecimales(string $valor)
     return floor($comprobacion * 100) / 100;
 }
 
-require_once "../vendor/autoload.php";
+require_once __DIR__ . '/../../vendor/autoload.php';
+
 require_once "../scripts/clases/class.mysql.php";
 require_once '../scripts/clases/class.institucion.php';
 

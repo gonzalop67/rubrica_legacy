@@ -549,14 +549,14 @@ class selects extends MySQL
 										FROM sw_paralelo p, 
 											 sw_curso c, 
 											 sw_especialidad e, 
-											 sw_tipo_educacion t, 
+											 sw_sub_nivel_educacion t, 
 											 sw_jornada j
 									   WHERE p.id_curso = c.id_curso 
 									     AND c.id_especialidad = e.id_especialidad 
-										 AND e.id_tipo_educacion = t.id_tipo_educacion 
+										 AND e.subnivel_id = t.id 
 										 AND j.id_jornada = p.id_jornada 
-										 AND t.id_periodo_lectivo = " . $this->code
-			. " ORDER BY pa_orden ASC");
+										 AND p.id_periodo_lectivo = $this->code
+									ORDER BY pa_orden ASC;");
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
 		if ($num_total_registros > 0) {
