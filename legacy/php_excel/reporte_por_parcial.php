@@ -1,5 +1,5 @@
 <?php
-require_once "../vendor/autoload.php";
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet; // Cambiado para inicializar hoja limpia y dinámica
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -23,13 +23,13 @@ function truncar($numero, $digitos)
 	return intval($numero * $truncar) / $truncar;
 }
 
-require_once '../scripts/clases/class.mysql.php';
-require_once '../scripts/clases/class.institucion.php';
-require_once '../scripts/clases/class.periodos_lectivos.php';
-require_once '../scripts/clases/class.paralelos.php';
-require_once '../scripts/clases/class.asignaturas.php';
-require_once '../scripts/clases/class.periodos_evaluacion.php';
-require_once '../scripts/clases/class.aportes_evaluacion.php';
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
+require_once __DIR__ . '/../scripts/clases/class.institucion.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_lectivos.php';
+require_once __DIR__ . '/../scripts/clases/class.paralelos.php';
+require_once __DIR__ . '/../scripts/clases/class.asignaturas.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_evaluacion.php';
+require_once __DIR__ . '/../scripts/clases/class.aportes_evaluacion.php';
 
 // Variables enviadas mediante POST
 $id_paralelo = $_POST["id_paralelo"];
@@ -63,6 +63,7 @@ $sql = "SELECT as_nombre
 		 WHERE ac.id_curso = p.id_curso 
 		   AND ac.id_asignatura = a.id_asignatura 
 		   AND id_paralelo = $id_paralelo 
+		   AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 	     ORDER BY ac_orden";
 
 $resAsignaturas = $db->consulta($sql);
@@ -267,7 +268,8 @@ if ($num_total_estudiantes > 0) {
 											 sw_paralelo p, 
 											 sw_asignatura a 
 									   WHERE ac.id_curso = p.id_curso 
-									     AND ac.id_asignatura = a.id_asignatura  
+									     AND ac.id_asignatura = a.id_asignatura 
+										 AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 										 AND id_paralelo = $id_paralelo 
 									   ORDER BY ac_orden");
 		$total_asignaturas = $db->num_rows($asignaturas);
@@ -295,7 +297,7 @@ if ($num_total_estudiantes > 0) {
 						$promedio_parcial = " ";
 					} else {
 						$promedio_parcial = truncar($promedio_parcial, 2);
-						$contNotasValidasArray[$contAsignatura]++;
+						$contNotasValidasArray[$contAsignatura] = ($contNotasValidasArray[$contAsignatura] ?? 0) + 1;
 					}
 
 					// Aplicar borde dinámico usando la letra calculada
