@@ -1,5 +1,5 @@
 <?php
-require_once "../vendor/autoload.php";
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 //call iofactory instead of xlsx writer
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -25,27 +25,27 @@ function truncar($numero, $digitos)
 
 /* PHPExcel_IOFactory */
 
-require_once '../scripts/clases/class.mysql.php';
-require_once '../scripts/clases/class.cursos.php';
-require_once '../scripts/clases/class.paralelos.php';
-require_once '../scripts/clases/class.institucion.php';
-require_once '../scripts/clases/class.asignaturas.php';
-require_once '../scripts/clases/class.periodos_lectivos.php';
-require_once '../scripts/clases/class.periodos_evaluacion.php';
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
+require_once __DIR__ . '/../scripts/clases/class.cursos.php';
+require_once __DIR__ . '/../scripts/clases/class.paralelos.php';
+require_once __DIR__ . '/../scripts/clases/class.institucion.php';
+require_once __DIR__ . '/../scripts/clases/class.asignaturas.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_lectivos.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_evaluacion.php';
 
-// Variables enviadas mediante POST
-$id_paralelo = $_POST["id_paralelo"];
-
-$id_periodo_evaluacion = $_POST["id_periodo_evaluacion"];
-
-if (isset($_POST["impresion_para_juntas"])) {
-	$impresion_para_juntas = $_POST["impresion_para_juntas"];
-} else {
-	$impresion_para_juntas = 0;
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
 
-session_start();
-$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+// Acepta parámetros tanto por POST como por GET (URL)
+$id_paralelo = (int) ($_REQUEST["id_paralelo"] ?? 0);
+$id_periodo_evaluacion = (int) ($_REQUEST["id_periodo_evaluacion"] ?? 0);
+$id_periodo_lectivo = (int) ($_REQUEST["id_periodo_lectivo"] ?? $_SESSION["id_periodo_lectivo"] ?? 0);
+
+// Validar antes de ejecutar consultas SQL
+if ($id_paralelo <= 0 || $id_periodo_evaluacion <= 0 || $id_periodo_lectivo <= 0) {
+    die("Error: Faltan parámetros obligatorios (paralelo, periodo de evaluación o periodo lectivo).");
+}
 
 // Instancia de la clase MySQL
 $db = new MySQL();
@@ -83,7 +83,7 @@ $numAsignaturas = $paralelo->contarAsignaturas($id_paralelo, $id_curso, 2);
 $objReader = IOFactory::createReader('Xls');
 
 $baseFilename = "CUADRO SUBPERIODO.xls";
-$objPHPExcel = $objReader->load("../plantillas/" . $baseFilename);
+$objPHPExcel = $objReader->load(__DIR__ . "/../plantillas/" . $baseFilename);
 
 $objPHPExcel->setActiveSheetIndex(0);
 $sheet = $objPHPExcel->getActiveSheet();
@@ -103,7 +103,7 @@ $consulta = $db->consulta($queryString);
 $registro = $db->fetch_object($consulta);
 $in_logo = $registro->in_logo;
 
-$logoInstitucionPath = dirname(__DIR__) . '/public/uploads/' . $in_logo;
+$logoInstitucionPath = __DIR__ . '/../../public/uploads/' . $in_logo;
 
 // Logo de la Institución
 $drawing2 = new Drawing();
@@ -123,7 +123,7 @@ $objPHPExcel->getActiveSheet()->setCellValue('A1', $nombreInstitucion)
 $objPHPExcel->getActiveSheet()->setTitle($nombrePeriodoEvaluacion);
 
 // Vectores de configuracion para las columnas
-$colAsignaturas = array('C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U');
+$colAsignaturas = array('C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V');
 $contNotasValidasArray = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 $objPHPExcel->getActiveSheet()->setCellValue('A4', $nombreCurso);
@@ -150,6 +150,7 @@ $asignaturas = $db->consulta("SELECT as_nombre
 									 sw_asignatura a 
 							   WHERE ac.id_curso = p.id_curso 
 								 AND ac.id_asignatura = a.id_asignatura 
+								 AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 								 AND id_paralelo = $id_paralelo 
 							ORDER BY ac_orden");
 
@@ -202,7 +203,7 @@ if ($num_total_estudiantes > 0) {
 		$objPHPExcel->getActiveSheet()->setCellValue('B' . $row, $apellidos . " " . $nombres);
 
 		$terminacion = ($genero == 'M') ? 'O' : 'A';
-		if ($retirado == 'S') $objPHPExcel->getActiveSheet()->setCellValue('V' . $row, "RETIRAD" . $terminacion);
+		if ($retirado == 'S') $objPHPExcel->getActiveSheet()->setCellValue('Y' . $row, "RETIRAD" . $terminacion);
 
 		$asignaturas = $db->consulta("SELECT a.id_asignatura, 
 											 a.id_tipo_asignatura 
@@ -211,6 +212,7 @@ if ($num_total_estudiantes > 0) {
 											 sw_asignatura a 
 									   WHERE ac.id_curso = p.id_curso 
 									     AND ac.id_asignatura = a.id_asignatura 
+										 AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 										 AND id_paralelo = $id_paralelo 
 									   ORDER BY ac_orden");
 		$total_asignaturas = $db->num_rows($asignaturas);
@@ -267,11 +269,11 @@ if ($num_total_estudiantes > 0) {
 			// Cálculo e impresión del promedio de asignaturas
 			$promedioAsignaturas = $sumaPromedios / $cuantitativas;
 
-			if (!$impresion_para_juntas && $promedioAsignaturas != 0) {
+			/* if (!$impresion_para_juntas && $promedioAsignaturas != 0) {
 				$promedioAsignaturas = ($promedioAsignaturas == "") ? "" : substr($promedioAsignaturas, 0, strpos($promedioAsignaturas, '.') + 3);
 
 				$objPHPExcel->getActiveSheet()->setCellValue('W' . $row, $promedioAsignaturas);
-			}
+			} */
 
 			if ($quien_inserta_comp == 'docente') {
 				// $promedioComportamiento = $sumaComportamiento / $total_asignaturas;
@@ -301,21 +303,23 @@ if ($num_total_estudiantes < 50)
 
 // Seteo las fórmulas para calcular los promedios generales de cada asignatura
 $sumaPromedios = 0;
-for ($col = 0; $col <= $contAsignaturas; $col++) {
-	if ($contNotasValidasArray[$col] > 0) {
+for ($col = 0; $col < $contAsignaturas; $col++) {
+	if (($contNotasValidasArray[$col] ?? 0) > 0 && isset($colAsignaturas[$col])) {
 		$objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$col] . $row, "=SUM(" . $colAsignaturas[$col] . $filaBase . ":" . $colAsignaturas[$col] . ($row - 1) . ")/" . $contNotasValidasArray[$col]);
 
-		// Get the value from cell $colAsignaturas[$col] . $row
 		$cellValue = $objPHPExcel->getActiveSheet()->getCell($colAsignaturas[$col] . $row)->getCalculatedValue();
-
 		$sumaPromedios += $cellValue;
 	}
 }
 
-$objPHPExcel->getActiveSheet()->setCellValue('T' . $row, $sumaPromedios / $cuantitativas);
+if ($cuantitativas > 0) {
+	$objPHPExcel->getActiveSheet()->setCellValue('T' . $row, $sumaPromedios / $cuantitativas);
+}
 
-// Elimino las columnas excedentes
-$sheet->removeColumn($colAsignaturas[$contAsignaturas], 20 - $contAsignaturas);
+// Elimino las columnas excedentes solo si hay menos de 20 asignaturas
+if ($contAsignaturas < 20 && isset($colAsignaturas[$contAsignaturas])) {
+	$sheet->removeColumn($colAsignaturas[$contAsignaturas], 20 - $contAsignaturas);
+}
 
 // Aqui va el codigo para desplegar la lista de docentes del paralelo
 
@@ -333,7 +337,8 @@ $docentes = $db->consulta("SELECT us_titulo,
 								  sw_asignatura a 
 							WHERE u.id_usuario = di.id_usuario 
 							  AND a.id_asignatura = di.id_asignatura
-							  AND ac.id_asignatura = di.id_asignatura
+							  AND ac.id_asignatura = di.id_asignatura 
+							  AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 							  AND ac.id_curso = $id_curso 
 							  AND id_paralelo = $id_paralelo
 							ORDER BY ac_orden");

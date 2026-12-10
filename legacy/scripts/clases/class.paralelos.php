@@ -373,26 +373,41 @@ class paralelos extends MySQL
 		return $cadena;
 	}
 
-	function contarAsignaturas($id_paralelo, $id_curso, $tipo_reporte)
+	function contarAsignaturas($id_paralelo, $id_curso, $tipo_reporte, $id_periodo_lectivo = null)
 	{
-		if ($tipo_reporte == 1) { // CUADRO FINAL
-			$condicion = " AND id_tipo_asignatura = 1";
-		} else {
-			$condicion = "";
-		}
-		$consulta = parent::consulta("SELECT COUNT(*) AS total_registros FROM sw_malla_curricular m, sw_asignatura a WHERE a.id_asignatura = m.id_asignatura AND id_curso = $id_curso" . $condicion);
-		$registro = parent::fetch_assoc($consulta);
-		$num_asignaturas = $registro["total_registros"];
-		if ($num_asignaturas == 0) {
-			$consulta = parent::consulta("SELECT COUNT(*) AS total_registros FROM sw_paralelo_asignatura WHERE id_paralelo = $id_paralelo");
-			$registro = parent::fetch_assoc($consulta);
-			$num_asignaturas = $registro["total_registros"];
-			if ($num_asignaturas == 0) {
-				$consulta = parent::consulta("SELECT COUNT(*) AS total_registros FROM sw_malla_curricular m, sw_asignatura a WHERE a.id_asignatura = m.id_asignatura AND id_curso = $id_curso" . $condicion);
-				$registro = parent::fetch_assoc($consulta);
-				$num_asignaturas = $registro["total_registros"];
+		if ($id_periodo_lectivo === null) {
+			if (session_status() === PHP_SESSION_NONE) {
+				session_start();
 			}
+			$id_periodo_lectivo = (int) ($_SESSION["id_periodo_lectivo"] ?? 0);
 		}
+
+		$condicion = ($tipo_reporte == 1) ? " AND a.id_tipo_asignatura = 1" : "";
+
+		// 1. Contar desde sw_asignatura_curso filtrando por el periodo lectivo actual
+		$sql = "SELECT COUNT(*) AS total_registros 
+              FROM sw_asignatura_curso ac
+        INNER JOIN sw_asignatura a ON a.id_asignatura = ac.id_asignatura
+             WHERE ac.id_curso = $id_curso 
+               AND ac.id_periodo_lectivo = $id_periodo_lectivo" . $condicion;
+
+		$consulta = parent::consulta($sql);
+		$registro = parent::fetch_assoc($consulta);
+		$num_asignaturas = (int) ($registro["total_registros"] ?? 0);
+
+		// 2. Respaldo en sw_malla_curricular (también filtrado por periodo lectivo) si la consulta anterior dio 0
+		if ($num_asignaturas == 0) {
+			$sqlMalla = "SELECT COUNT(*) AS total_registros 
+                       FROM sw_malla_curricular m
+                 INNER JOIN sw_asignatura a ON a.id_asignatura = m.id_asignatura
+                      WHERE m.id_curso = $id_curso 
+                        AND m.id_periodo_lectivo = $id_periodo_lectivo" . $condicion;
+
+			$consulta = parent::consulta($sqlMalla);
+			$registro = parent::fetch_assoc($consulta);
+			$num_asignaturas = (int) ($registro["total_registros"] ?? 0);
+		}
+
 		return $num_asignaturas;
 	}
 

@@ -1,7 +1,6 @@
 <?php
-require_once "../vendor/autoload.php";
-
-require_once '../scripts/clases/class.mysql.php';
+require_once __DIR__ . "/../../vendor/autoload.php";
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 
 $db = new MySQL();
 
@@ -80,16 +79,21 @@ define('EOL', (PHP_SAPI == 'cli') ? PHP_EOL : '<br />');
 date_default_timezone_set('America/Guayaquil');
 
 // Clases requeridas
-require_once '../scripts/clases/class.cursos.php';
-require_once '../scripts/clases/class.paralelos.php';
-require_once '../scripts/clases/class.institucion.php';
-require_once '../scripts/clases/class.periodos_lectivos.php';
+require_once __DIR__ . '/../scripts/clases/class.cursos.php';
+require_once __DIR__ . '/../scripts/clases/class.paralelos.php';
+require_once __DIR__ . '/../scripts/clases/class.institucion.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_lectivos.php';
 
-// Variables enviadas mediante POST	
-$id_paralelo = $_POST["id_paralelo"];
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-session_start();
-$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+$id_paralelo = (int) ($_REQUEST["id_paralelo"] ?? 0);
+$id_periodo_lectivo = (int) ($_REQUEST["id_periodo_lectivo"] ?? $_SESSION["id_periodo_lectivo"] ?? 0);
+
+if ($id_paralelo <= 0 || $id_periodo_lectivo <= 0) {
+    die("Error: Faltan parámetros obligatorios (paralelo o periodo lectivo).");
+}
 
 // Obtener el rango de calificaciones para acceder al examen supletorio según el periodo lectivo
 $qry = "SELECT * FROM sw_equivalencia_supletorios WHERE id_periodo_lectivo = $id_periodo_lectivo AND id_tipo_periodo = 2";
@@ -246,7 +250,7 @@ $baseFilename = "CUADRO FINAL - ";
 
 // print_r($baseFilename . $numAsignaturas . " ASIGNATURAS.xls"); die();
 
-$objPHPExcel = $objReader->load("../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls");
+$objPHPExcel = $objReader->load(__DIR__ . "/../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls");
 
 $objPHPExcel->setActiveSheetIndex(0);
 $objPHPExcel->getActiveSheet()->setCellValue('D1', $nombreInstitucion)
@@ -264,7 +268,7 @@ $objPHPExcel->getActiveSheet()->setTitle('CUADRO FINAL Y SUPLETORIOS');
 // Vectores de configuracion para las columnas
 $colAsignaturas = array('D', 'G', 'J', 'M', 'P', 'S', 'V', 'Y', 'AB', 'AE', 'AH', 'AK', 'AN', 'AQ', 'AT', 'AW');
 $colSupletorio = array('E', 'H', 'K', 'N', 'Q', 'T', 'W', 'Z', 'AC', 'AF', 'AI', 'AL', 'AO', 'AR', 'AU', 'AX');
-$colPromedioFinal = array('F', 'I', 'L', 'O', 'R', 'U', 'X', 'AA', 'AD', 'AG', 'AJ', 'AM', 'AP', 'AS', 'AV', 'AW');
+$colPromedioFinal = array('F', 'I', 'L', 'O', 'R', 'U', 'X', 'AA', 'AD', 'AG', 'AJ', 'AM', 'AP', 'AS', 'AV', 'AY');
 
 // Aquí va el código para calcular los promedios anuales, supletorios y finales de cada estudiante
 
@@ -295,6 +299,7 @@ if ($num_total_estudiantes > 0) {
                                        WHERE a.id_asignatura = ac.id_asignatura 
                                          AND p.id_curso = ac.id_curso 
                                          AND a.id_tipo_asignatura = 1 
+                                         AND ac.id_periodo_lectivo = $id_periodo_lectivo 
                                          AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
         $total_asignaturas = $db->num_rows($asignaturas);
         if ($total_asignaturas > 0) {
@@ -441,7 +446,7 @@ if ($num_total_estudiantes > 0) {
                     while ($aporte = $db->fetch_object($aportes_eval_comp)) {
                         $id_aporte_evaluacion = $aporte->id_aporte_evaluacion;
 
-                        $asignaturas_eval_comp = $db->consulta("SELECT a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND p.id_paralelo = $id_paralelo AND id_tipo_asignatura = 1 ORDER BY ac_orden");
+                        $asignaturas_eval_comp = $db->consulta("SELECT a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND ac.id_periodo_lectivo = $id_periodo_lectivo AND p.id_paralelo = $id_paralelo AND id_tipo_asignatura = 1 ORDER BY ac_orden");
 
                         $suma_comp_asignatura = 0;
                         $contador_asignaturas = 0;
@@ -449,7 +454,7 @@ if ($num_total_estudiantes > 0) {
                         while ($asignatura = $db->fetch_object($asignaturas_eval_comp)) {
                             $id_asignatura = $asignatura->id_asignatura;
 
-                            $qry = "SELECT co_calificacion FROM sw_calificacion_comportamiento WHERE id_paralelo = $id_paralelo AND id_estudiante = $id_estudiante AND id_aporte_evaluacion = $id_aporte_evaluacion AND $id_asignatura";
+                            $qry = "SELECT co_calificacion FROM sw_calificacion_comportamiento WHERE id_paralelo = $id_paralelo AND id_estudiante = $id_estudiante AND id_aporte_evaluacion = $id_aporte_evaluacion AND id_asignatura = $id_asignatura";
 
                             $registro = $db->consulta($qry);
                             $num_registros = $db->num_rows($registro);

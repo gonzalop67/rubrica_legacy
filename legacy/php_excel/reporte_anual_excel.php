@@ -1,10 +1,11 @@
 <?php
-require_once "../vendor/autoload.php";
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 //call iofactory instead of xlsx writer
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 /* Error reporting */
 
@@ -18,12 +19,12 @@ date_default_timezone_set('America/Guayaquil');
 
 /* PHPExcel_IOFactory */
 
-require_once '../scripts/clases/class.mysql.php';
-require_once '../scripts/clases/class.periodos_lectivos.php';
-require_once '../scripts/clases/class.paralelos.php';
-require_once '../scripts/clases/class.asignaturas.php';
-require_once '../scripts/clases/class.institucion.php';
-require_once '../scripts/clases/class.periodos_evaluacion.php';
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_lectivos.php';
+require_once __DIR__ . '/../scripts/clases/class.paralelos.php';
+require_once __DIR__ . '/../scripts/clases/class.asignaturas.php';
+require_once __DIR__ . '/../scripts/clases/class.institucion.php';
+require_once __DIR__ . '/../scripts/clases/class.periodos_evaluacion.php';
 
 function truncateFloat($number, $digitos)
 {
@@ -33,12 +34,17 @@ function truncateFloat($number, $digitos)
 	return $resultado;
 }
 
-// Variables enviadas mediante POST	
-$id_paralelo = $_POST["id_paralelo"];
-$impresion_para_juntas = $_POST["impresion_para_juntas"];
+if (session_status() === PHP_SESSION_NONE) {
+	session_start();
+}
 
-session_start();
-$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+$id_paralelo = (int) ($_REQUEST["id_paralelo"] ?? 0);
+$impresion_para_juntas = $_REQUEST["impresion_para_juntas"] ?? 0;
+$id_periodo_lectivo = (int) ($_REQUEST["id_periodo_lectivo"] ?? $_SESSION["id_periodo_lectivo"] ?? 0);
+
+if ($id_paralelo <= 0 || $id_periodo_lectivo <= 0) {
+	die("Error: Faltan parámetros obligatorios (paralelo o periodo lectivo).");
+}
 
 $periodo_lectivo = new periodos_lectivos();
 $nombrePeriodoLectivo = $periodo_lectivo->obtenerNombrePeriodoLectivo($id_periodo_lectivo);
@@ -53,7 +59,7 @@ $nombreInstitucion = $institucion->obtenerNombreInstitucion();
 $objReader = IOFactory::createReader('Xls');
 
 $baseFilename = "CUADRO ANUAL.xls";
-$objPHPExcel = $objReader->load("../plantillas/" . $baseFilename);
+$objPHPExcel = $objReader->load(__DIR__ . "/../plantillas/" . $baseFilename);
 
 $objPHPExcel->setActiveSheetIndex(0);
 $objPHPExcel->getActiveSheet()->setCellValue('A1', $nombreInstitucion)
@@ -147,7 +153,7 @@ if ($num_total_estudiantes > 0) {
 		$objPHPExcel->getActiveSheet()->setCellValue('A' . $row, $contador)
 			->setCellValue('B' . $row, $apellidos . " " . $nombres);
 
-		$asignaturas = $db->consulta("SELECT a.id_asignatura, as_abreviatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND p.id_paralelo = $id_paralelo AND id_tipo_asignatura = 1 ORDER BY ac_orden");
+		$asignaturas = $db->consulta("SELECT a.id_asignatura, as_abreviatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND ac.id_periodo_lectivo = $id_periodo_lectivo AND p.id_paralelo = $id_paralelo AND id_tipo_asignatura = 1 ORDER BY ac_orden");
 		$total_asignaturas = $db->num_rows($asignaturas);
 		if ($total_asignaturas > 0) {
 			$rowAsignatura = 5;
@@ -162,6 +168,9 @@ if ($num_total_estudiantes > 0) {
 				// Aqui proceso los promedios de cada asignatura
 				$id_asignatura = $asignatura["id_asignatura"];
 				$asignatura = $asignatura["as_abreviatura"];
+
+				// Calculamos la letra de la columna dinámicamente (3 = Columna C)
+				$colLetra = Coordinate::stringFromColumnIndex(3 + $contAsignatura);
 
 				$contador_sin_examen = 0;
 
@@ -186,9 +195,9 @@ if ($num_total_estudiantes > 0) {
 				];
 
 				// Aplicar el estilo al rango de celdas
-				$sheet->getStyle($colAsignaturas[$contAsignatura] . $rowAsignatura)->applyFromArray($styleArray);
+				$sheet->getStyle($colLetra . $rowAsignatura)->applyFromArray($styleArray);
 
-				$objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $rowAsignatura, $asignatura);
+				$objPHPExcel->getActiveSheet()->setCellValue($colLetra . $rowAsignatura, $asignatura);
 
 				$periodo_evaluacion = $db->consulta("SELECT id_periodo_evaluacion, pe_ponderacion FROM sw_periodo_evaluacion WHERE id_periodo_lectivo = $id_periodo_lectivo AND id_tipo_periodo IN (1, 7)");
 				$num_total_registros = $db->num_rows($periodo_evaluacion);
@@ -273,14 +282,16 @@ if ($num_total_estudiantes > 0) {
 				];
 
 				// Aplicar el estilo al rango de celdas
-				$sheet->getStyle($colAsignaturas[$contAsignatura] . $row)->applyFromArray($styleArray);
+				$sheet->getStyle($colLetra . $row)->applyFromArray($styleArray);
 
 				$nota_final = ($puntaje_final == 0) ? "" : substr($puntaje_final, 0, strpos($puntaje_final, '.') + 3);
 
-				$objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $row, $nota_final);
+				$objPHPExcel->getActiveSheet()->setCellValue($colLetra . $row, $nota_final);
 
 				$contAsignatura++;
 			} // fin while $asignatura
+
+			$colLetra = Coordinate::stringFromColumnIndex(3 + $contAsignatura);
 
 			// Definir el estilo para el color de fondo
 			$styleArray = [
@@ -303,9 +314,9 @@ if ($num_total_estudiantes > 0) {
 			];
 
 			// Aplicar el estilo al rango de celdas
-			$sheet->getStyle($colAsignaturas[$contAsignatura] . $rowAsignatura)->applyFromArray($styleArray);
+			$sheet->getStyle($colLetra . $rowAsignatura)->applyFromArray($styleArray);
 
-			$objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $rowAsignatura, "OBSERVACION");
+			$objPHPExcel->getActiveSheet()->setCellValue($colLetra . $rowAsignatura, "OBSERVACION");
 
 			$observacion = "";
 

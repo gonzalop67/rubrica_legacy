@@ -487,42 +487,117 @@ $docentes = $db->consulta("SELECT us_titulo,
 								  sw_asignatura a 
 							WHERE u.id_usuario = di.id_usuario 
 							  AND a.id_asignatura = di.id_asignatura
-							  AND ac.id_asignatura = di.id_asignatura
+							  AND ac.id_asignatura = di.id_asignatura 
+							  AND ac.id_periodo_lectivo = $id_periodo_lectivo 
 							  AND ac.id_curso = $id_curso 
 							  AND id_paralelo = $id_paralelo
 							ORDER BY ac_orden");
 $num_total_docentes = $db->num_rows($docentes);
 
 if ($num_total_docentes > 0) {
-	$filaBaseDocentes = 4;
-	$rowDoc = 4;
+	$filaBase = 4;
+	$row = 4;
 	while ($docente = $db->fetch_object($docentes)) {
 		$asignatura = $docente->as_nombre;
 		$profesor = $docente->us_titulo . " " . $docente->us_apellidos . " " . $docente->us_nombres;
-
-		$sheetDocentes->setCellValue('B' . $rowDoc, $asignatura);
-		$sheetDocentes->mergeCells('B' . $rowDoc . ':C' . $rowDoc);
-		$sheetDocentes->getStyle('B' . $rowDoc)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-		$sheetDocentes->getStyle('B' . $rowDoc . ':C' . $rowDoc)->applyFromArray([
-			'borders' => ['outline' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => '000000']]],
+		$spreadsheet->getActiveSheet()->setCellValue('B' . $row, $asignatura);
+		$sheetDocentes->getStyle('B' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+		// Aplicar borde outline delgado
+		$sheetDocentes->getStyle('B' . $row)->applyFromArray([
+			'borders' => [
+				'outline' => [
+					'borderStyle' => Border::BORDER_THIN,
+					'color' => ['argb' => '000000'],
+				],
+			],
 		]);
 
-		$sheetDocentes->setCellValue('D' . $rowDoc, $profesor);
-		$sheetDocentes->mergeCells('D' . $rowDoc . ':E' . $rowDoc);
-		$sheetDocentes->getStyle('D' . $rowDoc)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-		$sheetDocentes->getStyle('D' . $rowDoc . ':E' . $rowDoc)->applyFromArray([
-			'borders' => ['outline' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => '000000']]],
+		// Autoajustar el ancho de las columnas
+		$sheetDocentes->getColumnDimension('B')->setAutoSize(true);
+
+		$spreadsheet->getActiveSheet()->setCellValue('C' . $row, $profesor);
+		$sheetDocentes->getStyle('C' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+		// Aplicar borde outline delgado
+		$sheetDocentes->getStyle('C' . $row)->applyFromArray([
+			'borders' => [
+				'outline' => [
+					'borderStyle' => Border::BORDER_THIN,
+					'color' => ['argb' => '000000'],
+				],
+			],
 		]);
-		$rowDoc++;
+
+		// Autoajustar el ancho de las columnas
+		$sheetDocentes->getColumnDimension('C')->setAutoSize(true);
+
+		$row++;
 	}
 
-	// Estilos estructurales de contorno para la tabla de docentes
-	$sheetDocentes->getStyle('B2:E2')->applyFromArray(['borders' => ['outline' => ['borderStyle' => Border::BORDER_THICK, 'color' => ['argb' => '000000']]]]);
-	$sheetDocentes->getStyle('B3:C3')->applyFromArray(['borders' => ['outline' => ['borderStyle' => Border::BORDER_THICK, 'color' => ['argb' => '000000']]]]);
-	$sheetDocentes->getStyle('D3:E3')->applyFromArray(['borders' => ['outline' => ['borderStyle' => Border::BORDER_THICK, 'color' => ['argb' => '000000']]]]);
-	$sheetDocentes->getStyle('B' . $filaBaseDocentes . ':C' . ($rowDoc - 1))->applyFromArray(['borders' => ['outline' => ['borderStyle' => Border::BORDER_THICK, 'color' => ['argb' => '000000']]]]);
-	$sheetDocentes->getStyle('D' . $filaBaseDocentes . ':E' . ($rowDoc - 1))->applyFromArray(['borders' => ['outline' => ['borderStyle' => Border::BORDER_THICK, 'color' => ['argb' => '000000']]]]);
+	// Aplicar borde outline grueso
+	$sheetDocentes->getStyle('B2:C2')->applyFromArray([
+		'borders' => [
+			'outline' => [
+				'borderStyle' => Border::BORDER_THICK,
+				'color' => ['argb' => '000000'],
+			],
+		],
+	]);
+
+	$sheetDocentes->getStyle('B3')->applyFromArray([
+		'borders' => [
+			'outline' => [
+				'borderStyle' => Border::BORDER_THICK,
+				'color' => ['argb' => '000000'],
+			],
+		],
+	]);
+
+	$sheetDocentes->getStyle('C3')->applyFromArray([
+		'borders' => [
+			'outline' => [
+				'borderStyle' => Border::BORDER_THICK,
+				'color' => ['argb' => '000000'],
+			],
+		],
+	]);
+
+	$sheetDocentes->getStyle('B' . $filaBase . ':B' . $row - 1)->applyFromArray([
+		'borders' => [
+			'outline' => [
+				'borderStyle' => Border::BORDER_THICK,
+				'color' => ['argb' => '000000'],
+			],
+		],
+	]);
+
+	$sheetDocentes->getStyle('C' . $filaBase . ':C' . $row - 1)->applyFromArray([
+		'borders' => [
+			'outline' => [
+				'borderStyle' => Border::BORDER_THICK,
+				'color' => ['argb' => '000000'],
+			],
+		],
+	]);
 }
+
+$spreadsheet->getActiveSheet()->setCellValue('B2', 'LISTA DE DOCENTES');
+// Combinar las celdas B2 y C2
+$sheetDocentes->mergeCells('B2:C2');
+$sheetDocentes->getStyle('B2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+$sheetDocentes->getStyle('B2')->getFont()
+	->setName('Arial')
+	->setSize(12)
+	->setBold(true);
+
+$spreadsheet->getActiveSheet()->setCellValue('B3', 'ASIGNATURA');
+$spreadsheet->getActiveSheet()->setCellValue('C3', 'DOCENTE');
+$sheetDocentes->getStyle('B3:C3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+$sheetDocentes->getStyle('B3:C3')->getFont()
+    ->setName('Arial')
+    ->setSize(11)
+    ->setBold(true);
 
 $spreadsheet->setActiveSheetIndex(0);
 
