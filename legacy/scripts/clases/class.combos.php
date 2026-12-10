@@ -429,14 +429,29 @@ class selects extends MySQL
 
 	function cargarCursos()
 	{
-		$consulta = parent::consulta("SELECT es_figura, id_curso, cu_nombre FROM sw_curso c, sw_especialidad e, sw_tipo_educacion t WHERE c.id_especialidad = e.id_especialidad AND e.id_tipo_educacion = t.id_tipo_educacion AND t.id_periodo_lectivo = " . $this->id_periodo_lectivo . " ORDER BY c.id_especialidad, cu_orden ASC");
+		$id_periodo = (int) $this->id_periodo_lectivo;
+
+		$sql = "SELECT DISTINCT e.es_figura, 
+                            c.id_curso, 
+                            c.cu_nombre,
+                            c.id_especialidad,
+                            c.cu_orden
+                       FROM sw_curso c
+                 INNER JOIN sw_paralelo p ON c.id_curso = p.id_curso
+                 INNER JOIN sw_especialidad e ON c.id_especialidad = e.id_especialidad
+                  LEFT JOIN sw_sub_nivel_educacion t ON t.id = e.subnivel_id
+                      WHERE p.id_periodo_lectivo = $id_periodo 
+                   ORDER BY c.id_especialidad, c.cu_orden ASC";
+
+		$consulta = parent::consulta($sql);
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
+
 		if ($num_total_registros > 0) {
 			while ($cursos = parent::fetch_assoc($consulta)) {
 				$code = $cursos["id_curso"];
 				$name = "[" . $cursos["es_figura"] . "] " . $cursos["cu_nombre"];
-				$cadena .= "<option value=\"$code\">$name</option>";
+				$cadena .= "<option value=\"{$code}\">{$name}</option>";
 			}
 		}
 		return $cadena;

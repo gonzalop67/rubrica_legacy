@@ -807,7 +807,8 @@
 
                     let htmlFilas = '';
                     data.forEach((item, index) => {
-                        const pesoTexto = item.peso_nota ? `${item.peso_nota}%` : '-';
+                        const peso = Number(item.peso_nota);
+                        const pesoTexto = peso > 0 ? `${peso < 1 ? peso * 100 : peso}%` : '-';
 
                         htmlFilas += `
                     <tr>
