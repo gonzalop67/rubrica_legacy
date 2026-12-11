@@ -97,4 +97,4 @@
 </div>
 
 <link rel="stylesheet" href="calificaciones/sabana_calificaciones_estilos.css">
-<script src="calificaciones/index_unificado.js"></script>
+<script src="js/pages/admin/calificaciones/index_unificado_v2.js"></script>

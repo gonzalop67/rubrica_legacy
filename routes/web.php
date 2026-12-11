@@ -6,6 +6,7 @@ use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
+use App\Controllers\Admin\MallaController;
 use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
 use App\Controllers\Admin\OfertasEducativasController;
@@ -243,6 +244,17 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('reordenar', [ParaleloController::class, 'reordenar']);
         Route::post(':id/update', [ParaleloController::class, 'update']);
         Route::post(':id/delete', [ParaleloController::class, 'destroy']);
+    });
+
+    // --- Módulo Malla Curricular ---
+    Route::group(['prefix' => 'gestion-mallas'], function () {
+        Route::get('/', [MallaController::class, 'index']);
+        Route::post('listar', [MallaController::class, 'listar']);
+        Route::post('asignaturas', [MallaController::class, 'asignaturasPorCurso']);
+        Route::post('/', [MallaController::class, 'store']);
+        Route::get(':id/edit', [MallaController::class, 'show']);
+        Route::post(':id/update', [MallaController::class, 'update']);
+        Route::post(':id/delete', [MallaController::class, 'destroy']);
     });
 });
 

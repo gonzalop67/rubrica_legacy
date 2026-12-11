@@ -326,6 +326,7 @@ class DefinicionesController extends Controller
         $idAporte     = (int) ($_POST['id'] ?? 0);
         $idPeriodo    = (int) ($_POST['periodo_academico_id'] ?? 0);
         $nombre       = trim($_POST['nombre'] ?? '');
+        $abreviatura  = strtoupper(trim($_POST['abreviatura'] ?? ''));
         $pesoNota     = (float) ($_POST['peso_nota'] ?? 0);
         $orden        = (int) ($_POST['orden'] ?? 1);
         $fechaInicio  = $_POST['fecha_inicio'] ?? '';
@@ -346,28 +347,93 @@ class DefinicionesController extends Controller
             ], 422);
         }
 
-        // Generar abreviatura automática si la columna es obligatoria en BD (ej: "Parcial 1" -> "P1")
-        $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 4)) . $orden;
-        $abreviatura = substr($abreviatura, 0, 6);
-
         try {
+            // 1. Verificar el tipo de periodo de evaluación (1 = Ordinario, 2 = Supletorio, etc.)
+            $periodoInfo = $this->lectivoModel->query(
+                "SELECT id_tipo_periodo FROM sw_periodo_evaluacion WHERE id_periodo_evaluacion = ?",
+                [$idPeriodo],
+                'i'
+            )->first();
+
+            $idTipoPeriodo = (int) ($periodoInfo['id_tipo_periodo'] ?? 1);
+
+            // 2. Si es tipo 2 (SUPLETORIO), la ponderación no aplica (0) y el tipo de aporte es 3 (Supletorio)
+            if ($idTipoPeriodo === 2) {
+                $pesoNota = 0;
+                $idTipoAporte = 3; // Asegúrate de que 3 sea Examen Supletorio en sw_tipo_aporte
+            } else {
+                $idTipoAporte = 1; // Parcial ordinario
+            }
+
+            // 3. Si no se ingresó abreviatura en el modal, generar una automática
+            if ($abreviatura === '') {
+                $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 4)) . $orden;
+                $abreviatura = substr($abreviatura, 0, 6);
+            }
+
             if ($idAporte > 0) {
                 $sql = "UPDATE sw_aporte_evaluacion 
-                        SET ap_nombre = ?, ap_ponderacion = ?, ap_fecha_apertura = ?, ap_fecha_cierre = ?
-                        WHERE id_aporte_evaluacion = ?";
+                           SET ap_nombre = ?, 
+                               ap_abreviatura = ?, 
+                               ap_ponderacion = ?, 
+                               ap_fecha_apertura = ?, 
+                               ap_fecha_cierre = ?
+                         WHERE id_aporte_evaluacion = ?";
                 $this->lectivoModel->query($sql, [
-                    $nombre, $pesoNota, $fechaInicio, $fechaCierre, $idAporte
+                    $nombre,
+                    $abreviatura,
+                    $pesoNota,
+                    $fechaInicio,
+                    $fechaCierre,
+                    $idAporte
                 ]);
-                $mensaje = 'Parcial actualizado correctamente.';
+                $mensaje = 'Registro actualizado correctamente.';
             } else {
-                // id_tipo_aporte = 1 corresponde a Parcial ordinario
                 $sql = "INSERT INTO sw_aporte_evaluacion 
-                        (id_periodo_evaluacion, id_tipo_aporte, ap_nombre, ap_abreviatura, ap_ponderacion, ap_fecha_apertura, ap_fecha_cierre) 
-                        VALUES (?, 1, ?, ?, ?, ?, ?)";
+            (id_periodo_evaluacion, id_tipo_aporte, ap_nombre, ap_abreviatura, ap_ponderacion, ap_fecha_apertura, ap_fecha_cierre) 
+            VALUES (?, ?, ?, ?, ?, ?, ?)";
                 $this->lectivoModel->query($sql, [
-                    $idPeriodo, $nombre, $abreviatura, $pesoNota, $fechaInicio, $fechaCierre
+                    $idPeriodo,
+                    $idTipoAporte,
+                    $nombre,
+                    $abreviatura,
+                    $pesoNota,
+                    $fechaInicio,
+                    $fechaFin
                 ]);
-                $mensaje = 'Parcial registrado correctamente.';
+
+                // 1. Obtener el ID del aporte recién insertado
+                $nuevoIdAporte = $this->lectivoModel->getInsertId();
+
+                // 2. Crear automáticamente los registros en sw_aporte_paralelo_cierre para todos los paralelos de ese año lectivo
+                if ($nuevoIdAporte > 0) {
+                    $sqlCierres = "INSERT INTO sw_aporte_paralelo_cierre (id_aporte_evaluacion, id_paralelo, ap_estado, ap_fecha_apertura, ap_fecha_cierre)
+                       SELECT ?, p.id_paralelo, 'C', ?, ?
+                         FROM sw_paralelo p
+                   INNER JOIN sw_periodo_evaluacion pe ON pe.id_periodo_lectivo = p.id_periodo_lectivo
+                        WHERE pe.id_periodo_evaluacion = ?";
+                    $this->lectivoModel->query($sqlCierres, [
+                        $nuevoIdAporte,
+                        $fechaInicio,
+                        $fechaFin,
+                        $idPeriodo
+                    ]);
+                }
+
+                // 3. Si es Examen Supletorio (tipo 2), crear su rúbrica automáticamente en sw_rubrica_evaluacion
+                if ($idTipoPeriodo === 2) {
+                    $sqlRubrica = "INSERT INTO sw_rubrica_evaluacion 
+                   (id_aporte_evaluacion, id_tipo_asignatura, ru_nombre, ru_abreviatura, ru_ponderacion, ru_descripcion) 
+                   VALUES (?, 1, ?, ?, 1, ?)";
+                    $this->lectivoModel->query($sqlRubrica, [
+                        $nuevoIdAporte,
+                        $nombre,
+                        $abreviatura,
+                        $nombre
+                    ]);
+                }
+
+                $mensaje = 'Registro creado y sincronizado con los paralelos correctamente.';
             }
 
             return $this->jsonResponse([
@@ -377,7 +443,7 @@ class DefinicionesController extends Controller
         } catch (\Throwable $e) {
             return $this->jsonResponse([
                 'success' => false,
-                'message' => 'Error al guardar el parcial: ' . $e->getMessage()
+                'message' => 'Error al guardar: ' . $e->getMessage()
             ], 500);
         }
     }

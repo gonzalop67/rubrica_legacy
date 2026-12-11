@@ -158,7 +158,7 @@
                                     </div>
                                     <div class="col-sm-4 col-xs-12 text-right">
                                         <button type="button" class="btn btn-primary btn-sm" id="btn-nuevo-parcial"
-                                            disabled>
+                                            data-toggle="modal" data-target="#modalParcial" disabled>
                                             <i class="fa fa-plus" style="margin-right: 5px;"></i> Nuevo Parcial
                                         </button>
                                     </div>
@@ -399,6 +399,8 @@
                 $('#edit-parcial-id').val('');
                 $('#modalParcialTitle').html('<strong>Registrar Parcial de Evaluación</strong>');
                 $('#btnGuardarParcial').text('Guardar Parcial');
+
+                configurarCamposModalParcial(tipoPeriodo);
                 $('#modalParcial').modal('show');
             });
 
@@ -418,6 +420,8 @@
 
                 $('#modalParcialTitle').html('<strong>Editar Parcial de Evaluación</strong>');
                 $('#btnGuardarParcial').text('Actualizar Parcial');
+
+                configurarCamposModalParcial(tipoPeriodo);
                 $('#modalParcial').modal('show');
             });
         });
@@ -642,7 +646,8 @@
                         `;
 
                         // Llenar automáticamente el filtro de la Pestaña 3 (Parciales)
-                        htmlOpciones += `<option value="${item.id}">${item.nombre}</option>`;
+                        htmlOpciones +=
+                            `<option value="${item.id}" data-tipo="${item.id_tipo_periodo}">${item.nombre}</option>`;
                     });
 
                     tbody.innerHTML = htmlFilas;
@@ -657,6 +662,22 @@
                             `<tr><td colspan="6" class="text-center text-danger" style="padding: 20px;">Error al cargar los trimestres / bimestres.</td></tr>`;
                     }
                 });
+        }
+
+        function configurarCamposModalParcial(tipoPeriodo) {
+            const grupoPeso = $('#grupo_peso_nota');
+            const inputPeso = $('#parcial_peso_nota');
+            const grupoOrden = $('#grupo_orden');
+
+            if (String(tipoPeriodo) === '2') { // SUPLETORIO
+                grupoPeso.hide();
+                inputPeso.prop('required', false).val(0);
+                grupoOrden.removeClass('col-xs-6').addClass('col-xs-12');
+            } else {
+                grupoPeso.show();
+                inputPeso.prop('required', true);
+                grupoOrden.removeClass('col-xs-12').addClass('col-xs-6');
+            }
         }
 
         function alCambiarAcademico(idAcademico) {
@@ -715,15 +736,17 @@
                                 <td><span class="text-danger"><i class="fa fa-clock-o"></i> ${item.fecha_fin || 'Sin definir'}</span></td>
                                 <td>
                                     <div class="btn-group">
+                                        // Dentro de cargarTablaParciales(idAcademico) en index.view.php:
                                         <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
                                                 data-id="${item.id}" 
                                                 data-tipo="parcial"
-                                                data-tipo-aporte="${item.id_tipo_aporte}"
                                                 data-nombre="${item.nombre}"
                                                 data-abreviatura="${item.abreviatura || ''}"
-                                                data-ponderacion="${item.ponderacion || ''}"
+                                                data-peso="${item.peso_nota || ''}"
+                                                data-orden="${index + 1}"
                                                 data-inicio="${item.fecha_inicio || ''}"
                                                 data-fin="${item.fecha_fin || ''}"
+                                                data-cierre="${item.fecha_cierre_notas || ''}"
                                                 title="Editar">
                                             <i class="fa fa-edit"></i>
                                         </button>

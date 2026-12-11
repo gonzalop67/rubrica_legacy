@@ -483,38 +483,44 @@ function generarTablaCuantitativa($db, $estructura, $res_estudiantes, $cache_not
             // =========================================================================
             // 🎯 CONTROL DE CONFIGURACIÓN GENERAL DEL EXAMEN SUPLETORIO (AL INICIO)
             // =========================================================================
-            $id_aporte_evaluacion = 0;
+            $id_aporte_supletorio = 0;
+            $id_periodo_supletorio = 0;
+            $id_rubrica_supletorio = 0;
             $supletorio_esta_cerrado = false;
             $configuracion_supletorio_existe = false;
 
-            // Consultamos si existe el aporte de tipo 3 (Supletorio) para este año lectivo
-            $qry_verificar = "SELECT a.id_aporte_evaluacion 
-                  FROM sw_aporte_evaluacion a, sw_periodo_evaluacion p 
-                  WHERE p.id_periodo_evaluacion = a.id_periodo_evaluacion 
-                    AND a.id_tipo_aporte = 3 
-                    AND p.id_periodo_lectivo = {$id_periodo_lectivo} 
-                  LIMIT 1";
+            // Consultamos el aporte tipo 3 (Supletorio) junto con su periodo y su rúbrica
+            $qry_verificar = "SELECT a.id_aporte_evaluacion, 
+                         a.id_periodo_evaluacion, 
+                         r.id_rubrica_evaluacion 
+                    FROM sw_aporte_evaluacion a
+              INNER JOIN sw_periodo_evaluacion p ON p.id_periodo_evaluacion = a.id_periodo_evaluacion
+              INNER JOIN sw_rubrica_evaluacion r ON r.id_aporte_evaluacion = a.id_aporte_evaluacion
+                   WHERE a.id_tipo_aporte = 3 
+                     AND p.id_periodo_lectivo = {$id_periodo_lectivo} 
+                     AND r.id_tipo_asignatura = 1
+                   LIMIT 1";
 
             $resultado_verificar = $db->consulta($qry_verificar);
 
             if ($resultado_verificar) {
                 $result_verificar = $db->fetch_object($resultado_verificar);
 
-                // 🛡️ Si la consulta trajo datos y el objeto existe, confirmamos que está configurado
                 if ($result_verificar !== null && isset($result_verificar->id_aporte_evaluacion)) {
-                    $id_aporte_evaluacion = (int)$result_verificar->id_aporte_evaluacion;
-                    $configuracion_supletorio_existe = true; // 👈 ¡Aquí se activa la bandera!
+                    $id_aporte_supletorio = (int)$result_verificar->id_aporte_evaluacion;
+                    $id_periodo_supletorio = (int)$result_verificar->id_periodo_evaluacion;
+                    $id_rubrica_supletorio = (int)$result_verificar->id_rubrica_evaluacion;
+                    $configuracion_supletorio_existe = true;
 
-                    // Ahora que sabemos que existe el aporte, obtenemos su estado de cierre real
-                    $qry_cierre = "SELECT ap_estado FROM sw_aporte_paralelo_cierre WHERE id_aporte_evaluacion = {$id_aporte_evaluacion} AND id_paralelo = {$id_paralelo} LIMIT 1";
+                    // Obtenemos su estado de cierre real para este paralelo
+                    $qry_cierre = "SELECT ap_estado FROM sw_aporte_paralelo_cierre WHERE id_aporte_evaluacion = {$id_aporte_supletorio} AND id_paralelo = {$id_paralelo} LIMIT 1";
                     $resultado_cierre = $db->consulta($qry_cierre);
 
                     if ($resultado_cierre) {
                         $result_cierre = $db->fetch_object($resultado_cierre);
-
                         if ($result_cierre !== null && isset($result_cierre->ap_estado)) {
                             $estado = strtoupper(trim($result_cierre->ap_estado));
-                            $supletorio_esta_cerrado = ($estado == "C"); // 👈 Aquí se define el cierre real
+                            $supletorio_esta_cerrado = ($estado == "C");
                         }
                     }
                 }
@@ -792,17 +798,19 @@ function generarTablaCuantitativa($db, $estructura, $res_estudiantes, $cache_not
                     // Renderizamos la celda del INPUT SUPLETORIO (Bloqueado con disabled si cumple las restricciones)
                     $p_holder = isset($placeholder_sup) ? $placeholder_sup : '-';
                     echo "<td style='padding: 0; vertical-align: middle; min-width: 65px; " . ($sup_disabled ? "background-color: #eeeeee;" : "") . "'>";
+                    // En el renderizado del input (Línea 585):
                     echo "<input type='text' 
-                             class='excel-cell text-center' 
-                             value='{$sup_valor}' 
-                             data-estudiante='{$id_est}' 
-                             data-rubrica='SUPLETORIO' 
-                             data-aporte='0' 
-                             data-periodo='0' 
-                             maxlength='5' 
-                             placeholder='{$p_holder}' 
-                             {$sup_disabled} 
-                             style='width: 100%; height: 34px; border: none; padding: 5px; outline: none; {$fondo_sup} {$input_color_sup}'>";
+                        class='excel-cell text-center' 
+                        value='{$sup_valor}' 
+                        data-estudiante='{$id_est}' 
+                        data-rubrica='{$id_rubrica_supletorio}' 
+                        data-aporte='{$id_aporte_supletorio}' 
+                        data-periodo='{$id_periodo_supletorio}' 
+                        data-tipo-aporte='3' 
+                        maxlength='5' 
+                        placeholder='{$p_holder}' 
+                        {$sup_disabled} 
+                        style='width: 100%; height: 34px; border: none; padding: 5px; outline: none; {$fondo_sup} {$input_color_sup}'>";
                     echo "</td>";
 
                     // =========================================================================

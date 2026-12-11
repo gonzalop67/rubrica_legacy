@@ -219,12 +219,12 @@ $(document).ready(function () {
             $inputModificado.css('color', coloresEscala[valorTexto] || '#333');
             notaParaEnviar = (valorTexto === "-") ? "" : valorTexto;
             ejecutarGuardadoAjax($inputModificado, notaParaEnviar);
-            return; 
+            return;
         }
 
         if (valorTexto === "" || valorTexto === "-") {
             $inputModificado.val("-").css({ 'color': '', 'font-weight': '' });
-            notaParaEnviar = ""; 
+            notaParaEnviar = "";
         } else {
             var valorFormatear = parseFloat(valorTexto) || 0;
 
@@ -237,7 +237,7 @@ $(document).ready(function () {
                     showConfirmButton: false
                 });
                 $inputModificado.val("-").css({ 'color': '', 'font-weight': '' });
-                return; 
+                return;
             } else {
                 $inputModificado.val(valorFormatear.toFixed(2));
                 notaParaEnviar = valorFormatear.toFixed(2);
@@ -245,13 +245,85 @@ $(document).ready(function () {
         }
 
         var $fila = $inputModificado.closest('tr.row-alumno-sabana');
+        var $tdActual = $inputModificado.closest('td');
+        var $tdSiguiente = $tdActual.next('td');
+
+        // =========================================================================
+        // 🎯 CASO EXCLUSIVO: EXAMEN SUPLETORIO (Último input antes de columna ESTADO)
+        // =========================================================================
+        var esCeldaSupletorio = (
+            String($inputModificado.attr('data-tipo-aporte')) === '3' ||
+            $tdSiguiente.hasClass('estado-alumno-dinamico') ||
+            $tdSiguiente.is(':last-child')
+        );
+
+        if (esCeldaSupletorio) {
+            var $celdaFinalSup = $tdActual.prev('td');
+            var $celdaEstadoSup = $tdSiguiente;
+            var notaSup = parseFloat($inputModificado.val());
+
+            // Guardamos el promedio original (antes del supletorio) la primera vez
+            if ($celdaFinalSup.data('prom-base') === undefined) {
+                $celdaFinalSup.data('prom-base', $celdaFinalSup.text().trim());
+            }
+            var promBase = $celdaFinalSup.data('prom-base');
+
+            if (!isNaN(notaSup) && notaSup >= 7) {
+                // 1. Pintar celda de supletorio en verde
+                $inputModificado.css({ 'color': '#3c763d', 'font-weight': 'bold' });
+                $tdActual.css('background-color', '#dff0d8');
+
+                // 2. Actualizar Promedio Final a 7.00 en verde
+                $celdaFinalSup.html('<b>7.00</b>').css({
+                    'color': '#3c763d',
+                    'background-color': '#dff0d8',
+                    'font-weight': 'bold'
+                });
+
+                // 3. Cambiar ESTADO a APROBADO
+                $celdaEstadoSup.html('<b>APROBADO</b>').css({
+                    'color': '#3c763d',
+                    'background-color': '#dff0d8',
+                    'font-weight': 'bold'
+                });
+            } else {
+                // Si la nota es menor a 7 o se borró ('-')
+                if (!isNaN(notaSup) && notaSup > 0) {
+                    $inputModificado.css({ 'color': '#dd4b39', 'font-weight': 'bold' });
+                    $tdActual.css('background-color', '#f2dede');
+                } else {
+                    $inputModificado.css({ 'color': '#333', 'font-weight': 'normal' });
+                    $tdActual.css('background-color', 'transparent');
+                }
+
+                // Restaurar el promedio original en amarillo
+                $celdaFinalSup.html('<b>' + promBase + '</b>').css({
+                    'color': '#8a6d3b',
+                    'background-color': '#fcf8e3',
+                    'font-weight': 'bold'
+                });
+
+                // Volver ESTADO a REPITENCIA
+                $celdaEstadoSup.html('<b>REPITENCIA</b>').css({
+                    'color': '#dd4b39',
+                    'background-color': '#f2dede',
+                    'font-weight': 'bold'
+                });
+            }
+
+            // Guardar en BD y salir sin recalcular los trimestres
+            $inputModificado.css('border-bottom', '2px solid #f39c12');
+            ejecutarGuardadoAjax($inputModificado, notaParaEnviar);
+            return;
+        }
+
         var idAporteActual = $inputModificado.data('aporte');
         var idPeriodoActual = $inputModificado.data('periodo');
 
         // --- SUB-PROCESO 1: PROMEDIO DEL APORTE ---
         var sumaInsumos = 0;
         var $insumosDelAporte = $fila.find('.excel-cell[data-aporte="' + idAporteActual + '"]');
-        var cantidadInsumosDefinidos = $insumosDelAporte.length; 
+        var cantidadInsumosDefinidos = $insumosDelAporte.length;
 
         $insumosDelAporte.each(function () {
             var textoInsumo = $(this).val().trim();
@@ -290,7 +362,7 @@ $(document).ready(function () {
 
         // --- SUB-PROCESO 2: PROMEDIO DEL PERIODO ---
         var promedioPonderadoBimestral = 0;
-        var sumaPonderacionesEfectivas = 1.00; 
+        var sumaPonderacionesEfectivas = 1.00;
 
         $fila.find('.promedio-aporte-dinamico[data-periodo="' + idPeriodoActual + '"]').each(function () {
             var $celdaParcial = $(this);
@@ -307,10 +379,10 @@ $(document).ready(function () {
 
         $fila.find('.excel-cell[data-periodo="' + idPeriodoActual + '"]').each(function () {
             var $inputDirecto = $(this);
-            if ($inputDirecto.data('tipo-aporte') != '1') { 
+            if ($inputDirecto.data('tipo-aporte') != '1') {
                 var textoDirecto = $inputDirecto.val().trim();
                 var ponderacionDirecta = parseFloat($inputDirecto.data('ponderacion')) || 0;
-                
+
                 if (textoDirecto !== "" && textoDirecto !== "-") {
                     var valDirecto = parseFloat(textoDirecto) || 0;
                     if (!$inputDirecto.closest('td').hasClass('promedio-aporte-dinamico')) {
@@ -490,11 +562,11 @@ $(document).ready(function () {
         elemento.val(valorValidado);
 
         switch (valorValidado) {
-            case 'S': elemento.css('color', '#3c763d'); break; 
-            case 'F': elemento.css('color', '#31708f'); break; 
-            case 'O': elemento.css('color', '#8a6d3b'); break; 
-            case 'N': elemento.css('color', '#a94442'); break; 
-            default: elemento.css('color', '#0d47a1');        
+            case 'S': elemento.css('color', '#3c763d'); break;
+            case 'F': elemento.css('color', '#31708f'); break;
+            case 'O': elemento.css('color', '#8a6d3b'); break;
+            case 'N': elemento.css('color', '#a94442'); break;
+            default: elemento.css('color', '#0d47a1');
         }
     });
 
@@ -512,7 +584,7 @@ $(document).ready(function () {
 
         if (valorTexto === "" || valorTexto === "-") {
             $inputModificado.val("-").css('color', '#333');
-            notaParaEnviar = ""; 
+            notaParaEnviar = "";
         } else {
             var letrasValidas = ['S', 'F', 'O', 'N'];
 
@@ -525,7 +597,7 @@ $(document).ready(function () {
                     showConfirmButton: false
                 });
                 $inputModificado.val("-").css('color', '#333');
-                return; 
+                return;
             }
 
             $inputModificado.val(valorTexto);
@@ -539,7 +611,7 @@ $(document).ready(function () {
 
         $inputModificado.data('estudiante', $inputModificado.data('id-estudiante'));
         $inputModificado.data('aporte', $inputModificado.data('id-aporte'));
-        $inputModificado.data('rubrica', 0); 
+        $inputModificado.data('rubrica', 0);
         $inputModificado.data('periodo', $inputModificado.closest('td').prev().find('input').data('periodo') || 0);
 
         ejecutarGuardadoAjax($inputModificado, notaParaEnviar);
@@ -556,12 +628,12 @@ function verificarConfiguracionCopiarPegar() {
         type: "POST",
         dataType: "json"
     })
-    .done(function (resp) {
-        $("#in_copiar_y_pegar").val(resp.in_copiar_y_pegar);
-    })
-    .fail(function (jqXHR) {
-        console.error("Error al obtener estado copiar/pegar:", jqXHR.responseText);
-    });
+        .done(function (resp) {
+            $("#in_copiar_y_pegar").val(resp.in_copiar_y_pegar);
+        })
+        .fail(function (jqXHR) {
+            console.error("Error al obtener estado copiar/pegar:", jqXHR.responseText);
+        });
 }
 
 /**
@@ -579,53 +651,53 @@ function cargarParalelosYAsignaturasDocente() {
         dataType: "json",
         data: { _t: Date.now() }
     })
-    .done(function (data) {
-        // Validación segura sobre el arreglo JSON
-        if (!Array.isArray(data) || data.length === 0) {
-            $cboParalelos.html('<option value="">Sin paralelos asignados</option>').prop('disabled', true);
-            $listaEstudiantes
-                .removeClass("text-success")
-                .addClass("text-warning")
-                .html(
-                    '<div class="alert alert-warning" style="margin: 10px 0; font-weight: normal;">' +
-                    '<i class="fa fa-exclamation-triangle"></i> Usted no tiene paralelos ni asignaturas asignadas en este periodo lectivo.' +
-                    '</div>'
-                );
-            return;
-        }
-
-        $cboParalelos.append('<option value="" data-paralelo="">-- Seleccione una Materia / Paralelo --</option>');
-
-        $.each(data, function (index, paralelo) {
-            var $grupo = $('<optgroup>').attr('label', '🔹 ' + (paralelo.nombre_paralelo || 'Paralelo'));
-
-            if (Array.isArray(paralelo.asignaturas) && paralelo.asignaturas.length > 0) {
-                $.each(paralelo.asignaturas, function (i, asignatura) {
-                    var $opcion = $('<option>')
-                        .val(asignatura.id_asignatura)
-                        .text(asignatura.nombre_asignatura)
-                        .attr('data-paralelo', paralelo.id_paralelo)
-                        .attr('data-tipo', asignatura.tipo_asignatura || '1');
-                    
-                    $grupo.append($opcion);
-                });
-            } else {
-                $grupo.append('<option disabled>No hay materias asignadas</option>');
+        .done(function (data) {
+            // Validación segura sobre el arreglo JSON
+            if (!Array.isArray(data) || data.length === 0) {
+                $cboParalelos.html('<option value="">Sin paralelos asignados</option>').prop('disabled', true);
+                $listaEstudiantes
+                    .removeClass("text-success")
+                    .addClass("text-warning")
+                    .html(
+                        '<div class="alert alert-warning" style="margin: 10px 0; font-weight: normal;">' +
+                        '<i class="fa fa-exclamation-triangle"></i> Usted no tiene paralelos ni asignaturas asignadas en este periodo lectivo.' +
+                        '</div>'
+                    );
+                return;
             }
 
-            $cboParalelos.append($grupo);
-        });
+            $cboParalelos.append('<option value="" data-paralelo="">-- Seleccione una Materia / Paralelo --</option>');
 
-        $cboParalelos.prop('disabled', false);
-        $listaEstudiantes
-            .removeClass("text-success text-warning")
-            .addClass("text-danger fw-bold")
-            .html('<div style="padding: 3px"><i class="fa fa-info-circle"></i> Debe elegir una asignatura del listado...</div>');
-    })
-    .fail(function (jqXHR) {
-        console.error("Error al cargar paralelos y asignaturas:", jqXHR.responseText);
-        alert("Error de conexión al cargar paralelos.");
-    });
+            $.each(data, function (index, paralelo) {
+                var $grupo = $('<optgroup>').attr('label', '🔹 ' + (paralelo.nombre_paralelo || 'Paralelo'));
+
+                if (Array.isArray(paralelo.asignaturas) && paralelo.asignaturas.length > 0) {
+                    $.each(paralelo.asignaturas, function (i, asignatura) {
+                        var $opcion = $('<option>')
+                            .val(asignatura.id_asignatura)
+                            .text(asignatura.nombre_asignatura)
+                            .attr('data-paralelo', paralelo.id_paralelo)
+                            .attr('data-tipo', asignatura.tipo_asignatura || '1');
+
+                        $grupo.append($opcion);
+                    });
+                } else {
+                    $grupo.append('<option disabled>No hay materias asignadas</option>');
+                }
+
+                $cboParalelos.append($grupo);
+            });
+
+            $cboParalelos.prop('disabled', false);
+            $listaEstudiantes
+                .removeClass("text-success text-warning")
+                .addClass("text-danger fw-bold")
+                .html('<div style="padding: 3px"><i class="fa fa-info-circle"></i> Debe elegir una asignatura del listado...</div>');
+        })
+        .fail(function (jqXHR) {
+            console.error("Error al cargar paralelos y asignaturas:", jqXHR.responseText);
+            alert("Error de conexión al cargar paralelos.");
+        });
 }
 
 /**
@@ -645,62 +717,62 @@ function obtenerNominaEstudiantes(id_paralelo, idAsignatura, tipoAsignatura) {
     $.post("calificaciones/cargar_estudiantes.php", {
         id_paralelo: id_paralelo,
         id_asignatura: idAsignatura,
-        id_tipo_asignatura: tipoAsignatura 
+        id_tipo_asignatura: tipoAsignatura
     })
-    .done(function (resultadoAlumnos) {
-        Swal.close();
+        .done(function (resultadoAlumnos) {
+            Swal.close();
 
-        var datosLimpios = (typeof resultadoAlumnos === "string") ? resultadoAlumnos.trim() : "";
+            var datosLimpios = (typeof resultadoAlumnos === "string") ? resultadoAlumnos.trim() : "";
 
-        if (datosLimpios === "false" || datosLimpios === "") {
+            if (datosLimpios === "false" || datosLimpios === "") {
+                $("#lbl_total_estudiantes").html("0");
+                $("#lista_estudiantes_paralelo").html(
+                    '<div class="text-center p-4 text-muted" style="padding: 20px;">' +
+                    '<i class="fa fa-users"></i> No se encontraron estudiantes matriculados.' +
+                    '</div>'
+                );
+                $("#ver_reporte").hide();
+                $("#save_all").hide();
+            } else {
+                var tablaEnvoltorioConScroll = '<div id="tabla-sabana-scroll">' + resultadoAlumnos + '</div>';
+
+                $("#lista_estudiantes_paralelo")
+                    .removeClass("text-danger fw-bold")
+                    .html(tablaEnvoltorioConScroll);
+
+                // Asegurar sincronización con el formulario de reporte Excel
+                $("#id_paralelo_excel").val(id_paralelo);
+                $("#id_asignatura_excel").val(idAsignatura);
+                $("#ver_reporte").show();
+
+                var permiteCopiarPegar = $("#in_copiar_y_pegar").val();
+                if (permiteCopiarPegar == "1" || permiteCopiarPegar === "1") {
+                    $("#save_all").show();
+                } else {
+                    $("#save_all").hide();
+                }
+
+                ajustarColumnasSticky();
+
+                var totalFilas = $("#tabla-sabana-scroll").find("tr.row-alumno-sabana").length;
+                $("#lbl_total_estudiantes").html(totalFilas > 0 ? totalFilas : "0");
+            }
+        })
+        .fail(function (jqXHR) {
+            Swal.close();
             $("#lbl_total_estudiantes").html("0");
+            console.error("Error al cargar estudiantes:", jqXHR.responseText);
             $("#lista_estudiantes_paralelo").html(
-                '<div class="text-center p-4 text-muted" style="padding: 20px;">' +
-                '<i class="fa fa-users"></i> No se encontraron estudiantes matriculados.' +
+                '<div class="text-center p-4 text-danger">' +
+                '<i class="fa fa-ban"></i> Error al conectar con el servidor.' +
                 '</div>'
             );
-            $("#ver_reporte").hide();
-            $("#save_all").hide();
-        } else {
-            var tablaEnvoltorioConScroll = '<div id="tabla-sabana-scroll">' + resultadoAlumnos + '</div>';
-
-            $("#lista_estudiantes_paralelo")
-                .removeClass("text-danger fw-bold")
-                .html(tablaEnvoltorioConScroll);
-
-            // Asegurar sincronización con el formulario de reporte Excel
-            $("#id_paralelo_excel").val(id_paralelo);
-            $("#id_asignatura_excel").val(idAsignatura);
-            $("#ver_reporte").show();
-
-            var permiteCopiarPegar = $("#in_copiar_y_pegar").val();
-            if (permiteCopiarPegar == "1" || permiteCopiarPegar === "1") {
-                $("#save_all").show();
-            } else {
-                $("#save_all").hide();
-            }
-
-            ajustarColumnasSticky();
-
-            var totalFilas = $("#tabla-sabana-scroll").find("tr.row-alumno-sabana").length;
-            $("#lbl_total_estudiantes").html(totalFilas > 0 ? totalFilas : "0");
-        }
-    })
-    .fail(function (jqXHR) {
-        Swal.close();
-        $("#lbl_total_estudiantes").html("0");
-        console.error("Error al cargar estudiantes:", jqXHR.responseText);
-        $("#lista_estudiantes_paralelo").html(
-            '<div class="text-center p-4 text-danger">' +
-            '<i class="fa fa-ban"></i> Error al conectar con el servidor.' +
-            '</div>'
-        );
-        Swal.fire({
-            icon: 'error',
-            title: 'Error de conexión',
-            text: 'Hubo un problema al recuperar la nómina. Inténtelo de nuevo.'
+            Swal.fire({
+                icon: 'error',
+                title: 'Error de conexión',
+                text: 'Hubo un problema al recuperar la nómina. Inténtelo de nuevo.'
+            });
         });
-    });
 }
 
 function ajustarColumnasSticky() {
@@ -841,16 +913,16 @@ function ejecutarGuardadoAjax($element, nota) {
             url: "calificaciones/guardar_nota_individual.php",
             type: "POST",
             dataType: "json",
-            data: { 
-                id_estudiante: idEstudiante, 
-                id_rubrica: idRubrica, 
-                id_aporte: idAporte, 
-                id_periodo: idPeriodo, 
-                id_asignatura: idAsignaturaActual, 
-                id_paralelo: idParaleloActual, 
-                id_tipo_asignatura: idTipoAsignaturaActual, 
-                tipo_nota: tipoNota, 
-                calificacion: nota 
+            data: {
+                id_estudiante: idEstudiante,
+                id_rubrica: idRubrica,
+                id_aporte: idAporte,
+                id_periodo: idPeriodo,
+                id_asignatura: idAsignaturaActual,
+                id_paralelo: idParaleloActual,
+                id_tipo_asignatura: idTipoAsignaturaActual,
+                tipo_nota: tipoNota,
+                calificacion: nota
             },
             success: function (respuesta) {
                 if (respuesta && respuesta.status === "success") {
@@ -876,16 +948,16 @@ function ejecutarGuardadoAjax($element, nota) {
         url: "calificaciones/guardar_nota_individual.php",
         type: "POST",
         dataType: "json",
-        data: { 
-            id_estudiante: idEstudiante, 
-            id_rubrica: idRubrica, 
-            id_aporte: idAporte, 
-            id_periodo: idPeriodo, 
-            id_asignatura: idAsignaturaActual, 
-            id_paralelo: idParaleloActual, 
-            id_tipo_asignatura: idTipoAsignaturaActual, 
-            tipo_nota: tipoNota, 
-            calificacion: nota 
+        data: {
+            id_estudiante: idEstudiante,
+            id_rubrica: idRubrica,
+            id_aporte: idAporte,
+            id_periodo: idPeriodo,
+            id_asignatura: idAsignaturaActual,
+            id_paralelo: idParaleloActual,
+            id_tipo_asignatura: idTipoAsignaturaActual,
+            tipo_nota: tipoNota,
+            calificacion: nota
         },
         success: function (respuesta) {
             if (respuesta && respuesta.status === "success") {
