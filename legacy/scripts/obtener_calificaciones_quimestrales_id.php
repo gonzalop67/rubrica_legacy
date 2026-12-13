@@ -5,12 +5,10 @@ $id_estudiante = $_POST["id_estudiante"];
 $id_paralelo = $_POST["id_paralelo"];
 $id_periodo_evaluacion = $_POST["id_periodo_evaluacion"];
 
-$cadena = "";
+session_start();
+$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
 
-$consulta = "SELECT * 
-                   FROM sw_aporte_evaluacion 
-                  WHERE id_periodo_evaluacion = $id_periodo_evaluacion 
-                    AND id_tipo_aporte = 2";
+$cadena = "";
 
 $existe_examen = false;
 
@@ -24,6 +22,7 @@ $asignaturas = $db->consulta("
        AND p.id_curso = ac.id_curso 
        AND a.id_tipo_asignatura = 1 
        AND p.id_paralelo = $id_paralelo 
+       AND ac.id_periodo_lectivo = $id_periodo_lectivo 
      ORDER BY ac_orden
     ");
 $num_total_registros = $db->num_rows($asignaturas);

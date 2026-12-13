@@ -201,6 +201,8 @@
 @section('scripts')
     <script>
         const API_SUBNIVELES = `${base_url}/panel_periodos/api/subniveles`;
+        const API_OFERTAS = `${base_url}/panel_periodos/api/ofertas`;
+
         const API_LECTIVOS = `${base_url}/panel_periodos/api/lectivos`;
         const API_GUARDAR_LECTIVO = `${base_url}/panel_periodos/guardar-lectivo`;
         const API_ELIMINAR_LECTIVOS = `${base_url}/panel_periodos/eliminar-lectivo`;
@@ -219,6 +221,7 @@
         $(document).ready(function() {
             // 1. Al iniciar, cargar ÚNICAMENTE los subniveles de educación activos
             cargarSubnivelesEducacion();
+            cargarOfertasEducativas();
             cargarTiposPeriodo();
 
             // 2. Escuchar el cambio en el selector de Subnivel
@@ -439,6 +442,21 @@
                     selectTipo.innerHTML = opciones;
                 })
                 .catch(err => console.error('Error al cargar tipos de periodo:', err));
+        }
+
+        function cargarOfertasEducativas() {
+            fetch(API_OFERTAS)
+                .then(res => res.json())
+                .then(data => {
+                    const selectOferta = document.getElementById('lectivo_oferta_id');
+                    if (!selectOferta) return;
+                    let opciones = '<option value="">-- Seleccione una Oferta Educativa --</option>';
+                    data.forEach(oferta => {
+                        opciones += `<option value="${oferta.id}">${oferta.nombre}</option>`;
+                    });
+                    selectOferta.innerHTML = opciones;
+                })
+                .catch(err => console.error('Error al cargar ofertas educativas:', err));
         }
 
         // ==========================================
@@ -778,7 +796,11 @@
         function guardarAcademico(event) {
             event.preventDefault();
             const form = document.getElementById('form-academico');
+            const btnSubmit = form.querySelector('button[type="submit"]');
             const formData = new FormData(form);
+
+            // Evitar doble envío
+            if (btnSubmit) btnSubmit.disabled = true;
 
             fetch(API_GUARDAR_PERIODO, {
                     method: 'POST',
@@ -787,22 +809,45 @@
                         'X-Requested-With': 'XMLHttpRequest'
                     }
                 })
-                .then(res => res.json())
+                .then(async res => {
+                    const data = await res.json().catch(() => null);
+                    if (!res.ok || !data) {
+                        throw new Error(data?.message || `Error HTTP ${res.status}`);
+                    }
+                    return data;
+                })
                 .then(data => {
-                    if (data.success) {
+                    if (data.success || data.ok) {
                         $('#modalAcademico').modal('hide');
                         form.reset();
-                        Swal.fire('¡Completado!', data.message, 'success');
+
+                        // Asegurar que cualquier campo hidden de edición quede limpio
+                        const inputId = form.querySelector('input[type="hidden"][name*="id"]');
+                        if (inputId) inputId.value = '';
+
+                        Swal.fire('¡Completado!', data.message || data.mensaje, 'success');
 
                         const idLectivoActual = $('#select-lectivos-filtro').val();
                         if (idLectivoActual) cargarTablaAcademicos(idLectivoActual);
                     } else {
-                        Swal.fire('Atención', data.message || 'No se pudo guardar el bloque.', 'warning');
+                        // Soporta tanto un mensaje único como un objeto de errores de validación
+                        const detalleErrores = data.errors ?
+                            Object.values(data.errors).join('<br>') :
+                            (data.message || data.mensaje || 'No se pudo guardar el bloque.');
+
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Atención',
+                            html: detalleErrores
+                        });
                     }
                 })
                 .catch(err => {
-                    console.error(err);
-                    Swal.fire('Error', 'Ocurrió un problema de conexión con el servidor.', 'error');
+                    console.error('Error en guardarAcademico:', err);
+                    Swal.fire('Error', err.message || 'Ocurrió un problema de conexión con el servidor.', 'error');
+                })
+                .finally(() => {
+                    if (btnSubmit) btnSubmit.disabled = false;
                 });
         }
 

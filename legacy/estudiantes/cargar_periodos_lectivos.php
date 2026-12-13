@@ -12,7 +12,14 @@ if ($num_total_registros > 0) {
         $code = $oferta["id"];
         $name = $oferta["nombre"];
         $cadena .= "<optgroup label='$name'>\n";
-        $consulta2 = $db->consulta("SELECT p.*, pe_descripcion FROM sw_periodo_lectivo p, sw_periodo_estado pe WHERE pe.id_periodo_estado = p.id_periodo_estado AND pe_estado = 'A' AND id_modalidad = $code ORDER BY pe_fecha_inicio DESC");
+        $consulta2 = $db->consulta("SELECT p.*, 
+                                           pe_descripcion 
+                                      FROM sw_periodo_lectivo p, 
+                                           sw_periodo_estado pe 
+                                     WHERE pe.id_periodo_estado = p.id_periodo_estado 
+                                       AND pe_estado = 'A' 
+                                       AND oferta_educativa_id = $code 
+                                     ORDER BY pe_fecha_inicio DESC");
         //$consulta2 = $db->consulta("SELECT p.*, pe_descripcion FROM sw_periodo_lectivo p, sw_periodo_estado pe WHERE pe.id_periodo_estado = p.id_periodo_estado AND id_modalidad = $code ORDER BY pe_fecha_inicio DESC");
         while ($periodo_lectivo = $db->fetch_assoc($consulta2)) {
             $code2 = $periodo_lectivo["id_periodo_lectivo"];

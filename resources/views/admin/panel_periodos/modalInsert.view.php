@@ -21,6 +21,13 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="lectivo_oferta_id">Oferta Educativa *</label>
+                        <select class="form-control" id="lectivo_oferta_id" name="oferta_educativa_id" required>
+                            <option value="">-- Seleccione una Oferta Educativa --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
                         <label for="lectivo_nombre">Nombre del Año Lectivo *</label>
                         <input type="text" class="form-control" id="lectivo_nombre" name="nombre"
                             placeholder="Ej: 2026 - 2027" required>
@@ -30,13 +37,15 @@
                         <div class="col-sm-6">
                             <div class="form-group">
                                 <label for="lectivo_fecha_inicio">Fecha de Inicio *</label>
-                                <input type="date" class="form-control" id="lectivo_fecha_inicio" name="fecha_inicio" required>
+                                <input type="date" class="form-control" id="lectivo_fecha_inicio" name="fecha_inicio"
+                                    required>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="form-group">
                                 <label for="lectivo_fecha_fin">Fecha de Finalización *</label>
-                                <input type="date" class="form-control" id="lectivo_fecha_fin" name="fecha_fin" required>
+                                <input type="date" class="form-control" id="lectivo_fecha_fin" name="fecha_fin"
+                                    required>
                             </div>
                         </div>
                     </div>

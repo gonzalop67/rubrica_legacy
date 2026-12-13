@@ -2,6 +2,7 @@
 if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }
+
 // Conexión con la base de datos
 require_once("scripts/clases/class.mysql.php");
 require_once("scripts/clases/class.periodos_lectivos.php");

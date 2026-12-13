@@ -4,6 +4,7 @@ use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
 use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
+use App\Controllers\Admin\EscalaController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MallaController;
@@ -182,6 +183,7 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
 
         // Pestaña 1: Subniveles y Años Lectivos
         Route::get('api/subniveles', [DefinicionesController::class, 'getSubniveles']);
+        Route::get('api/ofertas', [DefinicionesController::class, 'getOfertasEducativas']);
         Route::get('api/lectivos/:id', [DefinicionesController::class, 'getLectivosPorSubnivel']);
         Route::post('guardar-lectivo', [DefinicionesController::class, 'storeLectivo']);
         Route::post('eliminar-lectivo/:id', [DefinicionesController::class, 'eliminarLectivo']);
@@ -255,6 +257,18 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get(':id/edit', [MallaController::class, 'show']);
         Route::post(':id/update', [MallaController::class, 'update']);
         Route::post(':id/delete', [MallaController::class, 'destroy']);
+    });
+
+    // --- Módulo Escala de Calificaciones ---
+    Route::group(['prefix' => 'gestion-escalas'], function () {
+        Route::get('/', [EscalaController::class, 'index']);
+        Route::get(':id/detalles', [EscalaController::class, 'listarDetalles']);
+        Route::post('cabecera', [EscalaController::class, 'storeCabecera']);
+        Route::post('cabecera/:id/update', [EscalaController::class, 'updateCabecera']);
+        Route::post('cabecera/:id/delete', [EscalaController::class, 'destroyCabecera']);
+        Route::post('detalle', [EscalaController::class, 'storeDetalle']);
+        Route::post('detalle/:id/update', [EscalaController::class, 'updateDetalle']);
+        Route::post('detalle/:id/delete', [EscalaController::class, 'destroyDetalle']);
     });
 });
 

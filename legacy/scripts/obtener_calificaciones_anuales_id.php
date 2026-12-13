@@ -74,7 +74,17 @@ $id_curso = $registro->id_curso;
 // Obtener las calificaciones anuales...
 $cadena = "";
 
-$asignaturas = $db->consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND id_tipo_asignatura = 1 AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+$asignaturas = $db->consulta("SELECT as_nombre, 
+                                     a.id_asignatura 
+                                FROM sw_asignatura a, 
+                                     sw_asignatura_curso ac, 
+                                     sw_paralelo p 
+                               WHERE a.id_asignatura = ac.id_asignatura 
+                                 AND p.id_curso = ac.id_curso 
+                                 AND id_tipo_asignatura = 1 
+                                 AND p.id_paralelo = $id_paralelo 
+                                 AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                            ORDER BY ac_orden");
 $num_total_registros = $db->num_rows($asignaturas);
 
 $promedio_general = 0;

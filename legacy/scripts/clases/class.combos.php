@@ -586,7 +586,25 @@ class selects extends MySQL
 
 	function cargarParalelosVigentes()
 	{
-		$consulta = parent::consulta("SELECT es_nombre, es_figura, cu_nombre, id_paralelo, pa_nombre, pa_orden, jo_nombre FROM sw_paralelo p, sw_periodo_lectivo pl, sw_curso c, sw_especialidad e, sw_tipo_educacion t, sw_jornada j WHERE p.id_curso = c.id_curso AND c.id_especialidad = e.id_especialidad AND e.id_tipo_educacion = t.id_tipo_educacion AND j.id_jornada = p.id_jornada AND pl.id_periodo_lectivo = t.id_periodo_lectivo AND pl.id_periodo_lectivo = p.id_periodo_lectivo AND pl.pe_estado = 'A' ORDER BY es_figura, pa_orden");
+		$consulta = parent::consulta("SELECT es_nombre, 
+											 es_figura, 
+											 cu_nombre, 
+											 id_paralelo, 
+											 pa_nombre, 
+											 pa_orden, 
+											 jo_nombre 
+										FROM sw_paralelo p, 
+											 sw_periodo_lectivo pl, 
+											 sw_curso c, 
+											 sw_especialidad e, 
+											 sw_sub_nivel_educacion t, 
+											 sw_jornada j 
+									   WHERE p.id_curso = c.id_curso 
+										 AND c.id_especialidad = e.id_especialidad 
+										 AND t.id = e.subnivel_id 
+										 AND j.id_jornada = p.id_jornada 
+										 AND pl.id_periodo_lectivo = p.id_periodo_lectivo 
+										 AND pl.pe_estado = 'A' ORDER BY es_figura, pa_orden;");
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
 		if ($num_total_registros > 0) {

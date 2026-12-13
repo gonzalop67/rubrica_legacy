@@ -107,7 +107,7 @@ $(document).ready(function(){
         var nombre = $("#uname").val().trim(); 
         var password = $("#passwd").val().trim(); 
         var periodo = $("#cboPeriodo").val(); 
-        //var perfil = $("#cboPerfil").val(); 
+        var perfil = $("#cboPerfil").val(); 
         var valido = true;
 
         // Validación de campos con toggle visual limpio
@@ -132,12 +132,12 @@ $(document).ready(function(){
             $("#error-cboPeriodo").fadeOut(); 
         } 
 
-        /*if (perfil === "") { 
+        if (perfil === "") { 
             $("#error-cboPerfil").fadeIn("slow"); 
             valido = false;
         } else { 
             $("#error-cboPerfil").fadeOut(); 
-        } */
+        }
 
         // Cancelar el envío si falta algún dato obligatorio
         if (!valido) {

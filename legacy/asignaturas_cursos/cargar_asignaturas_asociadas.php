@@ -1,31 +1,35 @@
 <?php
 include("../scripts/clases/class.mysql.php");
 
+session_start();
+
 $db = new MySQL();
 
 $id_curso = $_POST["id_curso"];
+$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
 
 // echo json_encode($id_curso); die();
 
 $qry = "SELECT id_asignatura_curso, 
-					es_figura,
-					c.id_curso, 
-					cu_nombre, 
-					a.id_asignatura, 
-					as_nombre,
-					ar_nombre,  
-					ac_orden 
-			FROM sw_asignatura_curso ac, 
-					sw_curso c, 
-					sw_especialidad e,
-					sw_asignatura a, 
-					sw_area ar 
-			WHERE e.id_especialidad = c.id_especialidad
-				AND ac.id_curso = c.id_curso 
-				AND ac.id_asignatura = a.id_asignatura 
-				AND ar.id_area = a.id_area 
-				AND ac.id_curso = $id_curso 
-		ORDER BY ac_orden ASC";
+			   es_figura,
+			   c.id_curso, 
+			   cu_nombre, 
+			   a.id_asignatura, 
+			   as_nombre,
+			   ar_nombre,  
+			   ac_orden 
+		  FROM sw_asignatura_curso ac, 
+			   sw_curso c, 
+			   sw_especialidad e,
+			   sw_asignatura a, 
+			   sw_area ar 
+		 WHERE e.id_especialidad = c.id_especialidad
+		   AND ac.id_curso = c.id_curso 
+		   AND ac.id_asignatura = a.id_asignatura 
+		   AND ar.id_area = a.id_area 
+		   AND ac.id_curso = $id_curso 
+		   AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+		 ORDER BY ac_orden ASC";
 
 // echo json_encode(array(
 // 	'cadena' => $qry,

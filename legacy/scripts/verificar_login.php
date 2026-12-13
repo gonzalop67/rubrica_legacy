@@ -13,7 +13,6 @@ $clave = $_POST['passwd'];
 $id_periodo_lectivo = $_POST['cboPeriodo'];
 $periodo_lectivo = new periodos_lectivos();
 $periodo_lectivo = $periodo_lectivo->obtenerPeriodoLectivo($id_periodo_lectivo);
-$id_modalidad = $periodo_lectivo->id_modalidad;
 $id_perfil = $_POST['cboPerfil'];
 //consultar a la tabla usuario si existe un usuario en la tabla
 $_SESSION['usuario_logueado'] = false;
@@ -23,7 +22,6 @@ if ($usuarios->existeUsuario($login, $clave, $id_perfil)) {
 	
 	$_SESSION['usuario_logueado'] = true;
 	$_SESSION['id_periodo_lectivo'] = $id_periodo_lectivo;
-	$_SESSION['id_modalidad'] = $id_modalidad;
 	$_SESSION['id_usuario'] = $id_usuario;
 	$_SESSION['us_avatar'] = !empty($datosUsuario->us_foto) ? $datosUsuario->us_foto : 'default.png';
 

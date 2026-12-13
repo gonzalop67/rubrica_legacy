@@ -6,6 +6,9 @@ $id_paralelo = $_POST["id_paralelo"];
 $id_estudiante = $_POST["id_estudiante"];
 $id_aporte_evaluacion = $_POST["id_aporte_evaluacion"];
 
+session_start();
+$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+
 $cadena = "";
 
 $consulta = $db->consulta("SELECT id_tipo_aporte FROM sw_aporte_evaluacion WHERE id_aporte_evaluacion = " . $id_aporte_evaluacion);
@@ -30,7 +33,17 @@ if ($id_tipo_aporte == 1) {
         $cadena .= "</thead>\n";
         //Cuerpo de la tabla
         $cadena .= "<tbody>\n";
-        $asignaturas = $db->consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND a.id_tipo_asignatura = 1 AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+        $asignaturas = $db->consulta("SELECT as_nombre, 
+                                             a.id_asignatura 
+                                        FROM sw_asignatura a, 
+                                             sw_asignatura_curso ac, 
+                                             sw_paralelo p 
+                                       WHERE a.id_asignatura = ac.id_asignatura 
+                                         AND p.id_curso = ac.id_curso 
+                                         AND a.id_tipo_asignatura = 1 
+                                         AND p.id_paralelo = $id_paralelo 
+                                         AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                                       ORDER BY ac_orden");
         $contador = 0;
         while ($asignatura = $db->fetch_assoc($asignaturas)) {
             $contador++;
@@ -68,10 +81,23 @@ if ($id_tipo_aporte == 1) {
         $cadena .= "</tbody>\n";
         $cadena .= "</table>\n";
         // Luego las asignaturas cualitativas
-        $consulta = $db->consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND a.id_tipo_asignatura = 2 AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+        $sql = "SELECT as_nombre, 
+                       a.id_asignatura 
+                  FROM sw_asignatura a, 
+                       sw_asignatura_curso ac, 
+                       sw_paralelo p 
+                 WHERE a.id_asignatura = ac.id_asignatura 
+                   AND p.id_curso = ac.id_curso 
+                   AND a.id_tipo_asignatura = 2 
+                   AND p.id_paralelo = $id_paralelo 
+                   AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                 ORDER BY ac_orden";
+        $consulta = $db->consulta($sql);
         if ($db->num_rows($consulta) > 0) {
             $cadena .= "<div id='titulo2' class='header2'> ASIGNATURAS CUALITATIVAS </div>\n";
-            $consulta = $db->consulta("SELECT ru_nombre FROM sw_rubrica_evaluacion WHERE id_tipo_asignatura = 2 AND id_aporte_evaluacion = " . $id_aporte_evaluacion);
+            $sql = "SELECT ru_nombre FROM sw_rubrica_evaluacion WHERE id_tipo_asignatura = 2 AND id_aporte_evaluacion = $id_aporte_evaluacion";
+            // echo $sql; exit;
+            $consulta = $db->consulta($sql);
             //Cabecera de la tabla
             $cadena .= "<table class=\"table table-striped table-hover fuente9\">\n";
             $cadena .= "<thead>\n";
@@ -86,7 +112,17 @@ if ($id_tipo_aporte == 1) {
             $cadena .= "<tbody>\n";
 
             // Aqui van las asignaturas cualitativas...
-            $asignaturas = $db->consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND a.id_tipo_asignatura = 2 AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+            $asignaturas = $db->consulta("SELECT as_nombre, 
+                                                 a.id_asignatura 
+                                            FROM sw_asignatura a, 
+                                                 sw_asignatura_curso ac, 
+                                                 sw_paralelo p 
+                                           WHERE a.id_asignatura = ac.id_asignatura 
+                                             AND p.id_curso = ac.id_curso 
+                                             AND a.id_tipo_asignatura = 2 
+                                             AND p.id_paralelo = $id_paralelo 
+                                             AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                                           ORDER BY ac_orden");
             $contador = 0;
             while ($asignatura = $db->fetch_assoc($asignaturas)) {
                 $contador++;
@@ -149,7 +185,17 @@ if ($id_tipo_aporte == 1) {
         $cadena .= "<tbody>\n";
         //Cuerpo de la tabla
         $cadena .= "<tbody>\n";
-        $asignaturas = $db->consulta("SELECT as_nombre, a.id_asignatura FROM sw_asignatura a, sw_asignatura_curso ac, sw_paralelo p WHERE a.id_asignatura = ac.id_asignatura AND p.id_curso = ac.id_curso AND a.id_tipo_asignatura = 1 AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+        $asignaturas = $db->consulta("SELECT as_nombre, 
+                                             a.id_asignatura 
+                                        FROM sw_asignatura a, 
+                                             sw_asignatura_curso ac, 
+                                             sw_paralelo p 
+                                       WHERE a.id_asignatura = ac.id_asignatura 
+                                         AND p.id_curso = ac.id_curso 
+                                         AND a.id_tipo_asignatura = 1 
+                                         AND p.id_paralelo = $id_paralelo 
+                                         AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                                       ORDER BY ac_orden");
         $contador = 0;
         //Desplegar los nombres de las asignaturas
         while ($asignatura = $db->fetch_object($asignaturas)) {
