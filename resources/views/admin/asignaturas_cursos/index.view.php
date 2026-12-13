@@ -4,6 +4,28 @@
     {{ $title }}
 @endsection
 
+@section('styles')
+    <style>
+        /* Evita que Bootstrap recorte las filas al arrastrarlas con jQuery UI */
+        #tablaAsociaciones tbody tr {
+            cursor: move;
+        }
+        .table-responsive {
+            overflow-y: visible !important;
+        }
+        .ui-sortable-helper {
+            background-color: #f9f9f9 !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            display: table !important;
+        }
+        .ui-sortable-placeholder {
+            visibility: visible !important;
+            background-color: #fcf8e3 !important;
+            height: 38px;
+        }
+    </style>
+@endsection
+
 @section('content')
     <section class="content-header">
         <h1>

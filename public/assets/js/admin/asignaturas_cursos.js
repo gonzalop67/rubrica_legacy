@@ -17,10 +17,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Inicializar Drag & Drop (jQuery UI Sortable) para reordenar ac_orden
-    if ($.fn.sortable) {
-        $('#lista_items').sortable({
-            handle: '.drag-handle',
-            placeholder: 'warning',
+    function activarOrdenamiento() {
+        if (!$.fn.sortable) {
+            console.warn('jQuery UI Sortable no está cargado.');
+            return;
+        }
+
+        const $lista = $('#lista_items');
+
+        // Si ya estaba inicializado, lo destruimos para evitar eventos duplicados
+        if ($lista.hasClass('ui-sortable')) {
+            $lista.sortable('destroy');
+        }
+
+        $lista.sortable({
+            items: 'tr[data-index]',
+            cursor: 'move',
+            axis: 'y',
+            helper: function (e, ui) {
+                // Mantiene el ancho exacto de las columnas mientras arrastras la fila
+                ui.children().each(function () {
+                    $(this).width($(this).width());
+                });
+                return ui;
+            },
             update: function () {
                 const positions = [];
                 $(this).children('tr[data-index]').each(function (index) {
@@ -99,6 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             tbody.innerHTML = html;
+
+            // Activar drag & drop sobre las filas recién renderizadas
+            activarOrdenamiento();
 
             document.querySelectorAll('.btn-eliminar-asoc').forEach(btn => {
                 btn.addEventListener('click', () => eliminarAsociacion(btn.dataset.id));
@@ -241,8 +264,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Guardar nuevo orden tras arrastrar filas
     async function guardarNuevasPosiciones(positions) {
+        if (positions.length === 0) return;
+
         try {
-            await fetch(`${ASOC_URL}/reordenar`, {
+            const res = await fetch(`${ASOC_URL}/reordenar`, {
                 method: 'POST',
                 headers: {
                     ...ajaxHeaders,
@@ -250,8 +275,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify({ positions })
             });
+            const data = await res.json();
+
+            if (!data.ok) {
+                Swal.fire('Error', data.message || 'No se pudo guardar el orden.', 'error');
+            }
         } catch (error) {
             console.error('Error al guardar orden:', error);
+            Swal.fire('Error', 'Error de conexión al reordenar.', 'error');
         }
     }
 });
