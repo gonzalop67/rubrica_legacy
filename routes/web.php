@@ -2,6 +2,7 @@
 
 use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
+use App\Controllers\Admin\AsignaturaCursoController;
 use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\EscalaController;
@@ -269,6 +270,16 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('detalle', [EscalaController::class, 'storeDetalle']);
         Route::post('detalle/:id/update', [EscalaController::class, 'updateDetalle']);
         Route::post('detalle/:id/delete', [EscalaController::class, 'destroyDetalle']);
+    });
+
+    // --- Módulo Asociar Asignaturas con Cursos ---
+    Route::group(['prefix' => 'asignaturas-cursos'], function () {
+        Route::get('/', [AsignaturaCursoController::class, 'index']);
+        Route::get('curso/:id', [AsignaturaCursoController::class, 'listarPorCurso']);
+        Route::post('store', [AsignaturaCursoController::class, 'store']);
+        Route::post('clonar', [AsignaturaCursoController::class, 'clonar']); // <-- Nueva ruta
+        Route::post(':id/delete', [AsignaturaCursoController::class, 'destroy']);
+        Route::post('reordenar', [AsignaturaCursoController::class, 'reordenar']);
     });
 });
 

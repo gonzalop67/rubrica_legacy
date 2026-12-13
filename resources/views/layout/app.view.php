@@ -35,7 +35,11 @@
     <link rel="stylesheet" href="{{ $assetBase }}/assets/template/jquery-ui/jquery-ui.css">
     <link rel="stylesheet" href="{{ $assetBase }}/bower_components/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/bower_components/Ionicons/css/ionicons.min.css">
+
+    <!-- Select2 CSS -->
+    <link rel="stylesheet" href="{{ $assetBase }}/assets/template/select2/select2.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/dist/css/AdminLTE.min.css">
+
     <link rel="stylesheet" href="{{ $assetBase }}/dist/css/skins/skin-blue.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/assets/datatables/datatables.css">
@@ -196,6 +200,7 @@
     <script src="{{ $assetBase }}/dist/js/adminlte.min.js"></script>
     <script src="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="{{ $assetBase }}/assets/datatables/datatables.js"></script>
+    <script src="{{ $assetBase }}/assets/template/select2/select2.min.js"></script>
 
     <!-- Persistencia de estado activo del menú lateral AdminLTE 2 -->
     <script>
