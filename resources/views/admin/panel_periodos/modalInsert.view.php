@@ -14,6 +14,7 @@
                 <div class="modal-body">
                     <!-- Campo oculto que recibe el subnivel_id desde el filtro principal -->
                     <input type="hidden" name="subnivel_id" id="modal_lectivo_subnivel_id" required>
+                    <input type="hidden" name="id_periodo_lectivo" id="modal_lectivo_id">
 
                     <div class="alert alert-info" style="padding: 8px 12px; margin-bottom: 15px;">
                         <i class="fa fa-info-circle"></i> Subnivel seleccionado:

@@ -53,14 +53,15 @@ class DefinicionesController extends Controller
     public function getLectivosPorSubnivel(int $subnivelId)
     {
         $sql = "SELECT 
-                    id_periodo_lectivo AS id,
-                    pe_nombre AS nombre,
-                    pe_fecha_inicio AS fecha_inicio,
-                    pe_fecha_fin AS fecha_fin,
-                    pe_estado AS estado
-                FROM sw_periodo_lectivo 
-                WHERE subnivel_id = ? 
-                ORDER BY pe_fecha_inicio DESC";
+                id_periodo_lectivo AS id,
+                oferta_educativa_id,
+                pe_nombre AS nombre,
+                pe_fecha_inicio AS fecha_inicio,
+                pe_fecha_fin AS fecha_fin,
+                pe_estado AS estado
+            FROM sw_periodo_lectivo 
+            WHERE subnivel_id = ? 
+            ORDER BY pe_fecha_inicio DESC";
 
         $lectivos = $this->lectivoModel->query($sql, [$subnivelId])->get();
 
@@ -85,6 +86,7 @@ class DefinicionesController extends Controller
      */
     public function storeLectivo()
     {
+        $idLectivo   = (int) ($_POST['id_periodo_lectivo'] ?? 0);
         $ofertaId    = (int) ($_POST['oferta_educativa_id'] ?? 0);
         $subnivelId  = (int) ($_POST['subnivel_id'] ?? 0);
         $nombre      = trim($_POST['nombre'] ?? '');
@@ -107,24 +109,33 @@ class DefinicionesController extends Controller
         }
 
         try {
-            $this->lectivoModel->create([
-                'oferta_educativa_id'   => $ofertaId,
-                'subnivel_id'           => $subnivelId,
-                'pe_nombre'             => $nombre,
-                'pe_anio_inicio'        => (int) date('Y', strtotime($fechaInicio)),
-                'pe_anio_fin'           => (int) date('Y', strtotime($fechaFin)),
-                'pe_fecha_inicio'       => $fechaInicio,
-                'pe_fecha_fin'          => $fechaFin,
-                'pe_estado'             => $estado,
-                'id_periodo_estado'     => ($estado === 'A') ? 1 : 2,
-                'pe_nota_minima'        => 0,
-                'pe_nota_aprobacion'    => 7,
-                'quien_inserta_comp_id' => 1
-            ]);
+            $datos = [
+                'oferta_educativa_id' => $ofertaId,
+                'subnivel_id'         => $subnivelId,
+                'pe_nombre'           => $nombre,
+                'pe_anio_inicio'      => (int) date('Y', strtotime($fechaInicio)),
+                'pe_anio_fin'         => (int) date('Y', strtotime($fechaFin)),
+                'pe_fecha_inicio'     => $fechaInicio,
+                'pe_fecha_fin'        => $fechaFin,
+                'pe_estado'           => $estado,
+                'id_periodo_estado'   => ($estado === 'A') ? 1 : 2,
+            ];
+
+            if ($idLectivo > 0) {
+                $this->lectivoModel->update($idLectivo, $datos);
+                $mensaje = 'Año lectivo actualizado correctamente.';
+            } else {
+                $datos['pe_nota_minima']        = 0;
+                $datos['pe_nota_aprobacion']    = 7;
+                $datos['quien_inserta_comp_id'] = 1;
+
+                $this->lectivoModel->create($datos);
+                $mensaje = 'Año lectivo registrado correctamente.';
+            }
 
             return $this->jsonResponse([
                 'success' => true,
-                'message' => 'Año lectivo registrado correctamente.'
+                'message' => $mensaje
             ]);
         } catch (\Throwable $e) {
             return $this->jsonResponse([

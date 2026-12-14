@@ -474,26 +474,31 @@ class selects extends MySQL
 
 	function cargarParalelos()
 	{
-		$consulta = parent::consulta("SELECT es_nombre, 
-											 es_figura, 
-											 cu_nombre, 
-											 id_paralelo, 
-											 pa_nombre, 
-											 pa_orden, 
-											 jo_nombre
-										FROM sw_paralelo p, 
-											 sw_curso c, 
-											 sw_especialidad e, 
-											 sw_tipo_educacion t, 
-											 sw_jornada j
-									   WHERE p.id_curso = c.id_curso 
-									     AND c.id_especialidad = e.id_especialidad 
-										 AND e.id_tipo_educacion = t.id_tipo_educacion 
-										 AND j.id_jornada = p.id_jornada 
-										 AND t.id_periodo_lectivo = " . $this->code
-			. " ORDER BY pa_orden ASC");
+		$idPeriodo = (int) $this->code;
+
+		$consulta = parent::consulta("
+			SELECT 
+				s.nombre AS subnivel_nombre,
+				e.es_nombre, 
+				e.es_figura, 
+				c.cu_nombre, 
+				p.id_paralelo, 
+				p.pa_nombre, 
+				p.pa_orden, 
+				j.jo_nombre
+			FROM sw_paralelo p
+			INNER JOIN sw_curso c ON c.id_curso = p.id_curso
+			INNER JOIN sw_especialidad e ON e.id_especialidad = c.id_especialidad
+			INNER JOIN sw_sub_nivel_educacion s ON s.id = e.subnivel_id
+			INNER JOIN sw_jornada j ON j.id_jornada = p.id_jornada
+			WHERE p.id_periodo_lectivo = $idPeriodo
+			AND s.deleted_at IS NULL
+			ORDER BY p.pa_orden ASC
+		");
+
 		$num_total_registros = parent::num_rows($consulta);
 		$cadena = "";
+
 		if ($num_total_registros > 0) {
 			while ($paralelos = parent::fetch_assoc($consulta)) {
 				$code = $paralelos["id_paralelo"];
@@ -501,6 +506,7 @@ class selects extends MySQL
 				$cadena .= "<option value=\"$code\">$name</option>";
 			}
 		}
+
 		return $cadena;
 	}
 

@@ -8,22 +8,23 @@ class PeriodoLectivo extends Model
 {
     protected string $table = 'sw_periodo_lectivo';
     protected string $primaryKey = 'id_periodo_lectivo';
-    
+
     // Define los campos que se pueden llenar masivamente
     protected array $fillable = [
+        'oferta_educativa_id',
         'subnivel_id',
-        'id_periodo_estado',
-        'nombre',
+        'pe_nombre',
         'pe_anio_inicio',
         'pe_anio_fin',
-        'pe_estado',
         'pe_fecha_inicio',
         'pe_fecha_fin',
+        'pe_estado',
+        'id_periodo_estado',
         'pe_nota_minima',
         'pe_nota_aprobacion',
-        'quien_inserta_comp_id',
+        'quien_inserta_comp_id'
     ];
 
     // Activa o desactiva el Soft Delete según tus necesidades en la tabla
-    protected bool $useSoftDeletes = false; 
+    protected bool $useSoftDeletes = false;
 }

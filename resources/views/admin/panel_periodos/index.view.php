@@ -253,8 +253,31 @@
                 const subnivelTexto = $('#id_subnivel_educacion option:selected').text();
 
                 $('#form-nuevo-lectivo')[0].reset();
+                $('#modal_lectivo_id').val('');
                 $('#modal_lectivo_subnivel_id').val(subnivelId);
                 $('#modal_lectivo_subnivel_nombre').text(subnivelTexto);
+                $('#tituloModalLectivo').html(
+                    '<i class="fa fa-calendar-plus-o"></i> Nuevo Periodo Lectivo');
+            });
+
+            $(document).on('click', '.btn-editar-registro[data-tipo="lectivo"]', function() {
+                const btn = $(this);
+                const subnivelId = $('#id_subnivel_educacion').val();
+                const subnivelTexto = $('#id_subnivel_educacion option:selected').text();
+
+                $('#form-nuevo-lectivo')[0].reset();
+                $('#modal_lectivo_id').val(btn.data('id'));
+                $('#modal_lectivo_subnivel_id').val(subnivelId);
+                $('#modal_lectivo_subnivel_nombre').text(subnivelTexto);
+
+                $('#lectivo_oferta_id').val(btn.data('oferta'));
+                $('#lectivo_nombre').val(btn.data('nombre'));
+                $('#lectivo_fecha_inicio').val(btn.data('inicio'));
+                $('#lectivo_fecha_fin').val(btn.data('fin'));
+                $('#lectivo_estado').val(btn.data('estado'));
+
+                $('#tituloModalLectivo').html('<i class="fa fa-edit"></i> Editar Periodo Lectivo');
+                $('#nuevoPeriodoLectivoModal').modal('show');
             });
 
             // 4. Envío AJAX del formulario Nuevo Año Lectivo
@@ -395,6 +418,7 @@
             // 1. Abrir modal limpio al hacer clic en "+ Nuevo Parcial"
             $(document).on('click', '#btn-nuevo-parcial', function() {
                 const idAcademico = $('#select-academicos-filtro').val();
+                const tipoPeriodo = $('#select-academicos-filtro option:selected').data('tipo') || 1;
                 const formParcial = document.getElementById('form-parcial');
                 if (formParcial) formParcial.reset();
 
@@ -411,6 +435,7 @@
             $(document).on('click', '.btn-editar-registro[data-tipo="parcial"]', function() {
                 const btn = $(this);
                 const idAcademico = $('#select-academicos-filtro').val();
+                const tipoPeriodo = $('#select-academicos-filtro option:selected').data('tipo') || 1;
 
                 $('#hidden-academico-id').val(idAcademico);
                 $('#edit-parcial-id').val(btn.data('id'));
@@ -531,9 +556,11 @@
                                         <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
                                                 data-id="${item.id}" 
                                                 data-tipo="lectivo"
+                                                data-oferta="${item.oferta_educativa_id || ''}"
                                                 data-nombre="${item.nombre}"
                                                 data-inicio="${item.fecha_inicio}"
                                                 data-fin="${item.fecha_fin}"
+                                                data-estado="${item.estado}"
                                                 title="Editar">
                                             <i class="fa fa-edit"></i>
                                         </button>
