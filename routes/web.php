@@ -14,6 +14,7 @@ use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
 use App\Controllers\Admin\OfertasEducativasController;
 use App\Controllers\Admin\ParaleloController;
+use App\Controllers\Admin\ParaleloInspectorController;
 use App\Controllers\Admin\PermisoController;
 use App\Controllers\Admin\RolController;
 use App\Controllers\Admin\SubnivelEducacionController;
@@ -283,13 +284,21 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('reordenar', [AsignaturaCursoController::class, 'reordenar']);
     });
 
-        // --- Módulo Asociar Cursos Superiores ---
+    // --- Módulo Asociar Cursos Superiores ---
     Route::group(['prefix' => 'asociar-curso-superior'], function () {
         Route::get('/', [AsociarCursoSuperiorController::class, 'index']);
         Route::get('listar', [AsociarCursoSuperiorController::class, 'listar']);
         Route::post('store', [AsociarCursoSuperiorController::class, 'store']);
         Route::post('clonar', [AsociarCursoSuperiorController::class, 'clonar']);
         Route::post(':id/delete', [AsociarCursoSuperiorController::class, 'destroy']);
+    });
+
+    // --- Módulo Asociar Paralelos con Inspectores ---
+    Route::group(['prefix' => 'paralelos-inspectores'], function () {
+        Route::get('/', [ParaleloInspectorController::class, 'index']);
+        Route::get('listar', [ParaleloInspectorController::class, 'listar']);
+        Route::post('store', [ParaleloInspectorController::class, 'store']);
+        Route::post(':id/delete', [ParaleloInspectorController::class, 'destroy']);
     });
 });
 
