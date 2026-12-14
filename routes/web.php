@@ -3,6 +3,7 @@
 use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
 use App\Controllers\Admin\AsignaturaCursoController;
+use App\Controllers\Admin\AsociarCursoSuperiorController;
 use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\EscalaController;
@@ -280,6 +281,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('clonar', [AsignaturaCursoController::class, 'clonar']); // <-- Nueva ruta
         Route::post(':id/delete', [AsignaturaCursoController::class, 'destroy']);
         Route::post('reordenar', [AsignaturaCursoController::class, 'reordenar']);
+    });
+
+        // --- Módulo Asociar Cursos Superiores ---
+    Route::group(['prefix' => 'asociar-curso-superior'], function () {
+        Route::get('/', [AsociarCursoSuperiorController::class, 'index']);
+        Route::get('listar', [AsociarCursoSuperiorController::class, 'listar']);
+        Route::post('store', [AsociarCursoSuperiorController::class, 'store']);
+        Route::post('clonar', [AsociarCursoSuperiorController::class, 'clonar']);
+        Route::post(':id/delete', [AsociarCursoSuperiorController::class, 'destroy']);
     });
 });
 
