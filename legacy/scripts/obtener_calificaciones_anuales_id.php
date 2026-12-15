@@ -1,6 +1,7 @@
 <?php
 include("../scripts/clases/class.mysql.php");
 
+global $db;
 $db = new mysql();
 
 function truncar($numero, $digitos)
@@ -23,20 +24,39 @@ function existeExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 
 function obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, $id_tipo_perido, $id_periodo_lectivo)
 {
     global $db;
-    $qry = $db->consulta("SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND p.id_tipo_periodo = $id_tipo_perido AND p.id_periodo_lectivo = $id_periodo_lectivo");
-    $registro = $db->fetch_assoc($qry);
-    $id_rubrica_personalizada = $registro["id_rubrica_evaluacion"];
+    $qry = $db->consulta("SELECT id_rubrica_evaluacion 
+                            FROM sw_rubrica_evaluacion r, 
+                                 sw_aporte_evaluacion a, 
+                                 sw_periodo_evaluacion p 
+                           WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion 
+                             AND a.id_periodo_evaluacion = p.id_periodo_evaluacion 
+                             AND p.id_tipo_periodo = $id_tipo_perido 
+                             AND p.id_periodo_lectivo = $id_periodo_lectivo");
 
-    $qry = $db->consulta("SELECT re_calificacion FROM sw_rubrica_estudiante WHERE id_estudiante = $id_estudiante AND id_paralelo = $id_paralelo AND id_asignatura = $id_asignatura AND id_rubrica_personalizada = $id_rubrica_personalizada");
-
-    if ($qry) {
-        $rubrica_estudiante = $db->fetch_assoc($qry);
-        $calificacion = $rubrica_estudiante["re_calificacion"];
-    } else {
-        $calificacion = 0;
+    if (!$qry || $db->num_rows($qry) === 0) {
+        return 0;
     }
 
-    return $calificacion;
+    $registro = $db->fetch_assoc($qry);
+    $id_rubrica_personalizada = (int) ($registro["id_rubrica_evaluacion"] ?? 0);
+
+    if ($id_rubrica_personalizada <= 0) {
+        return 0;
+    }
+
+    $qry = $db->consulta("SELECT re_calificacion 
+                            FROM sw_rubrica_estudiante 
+                           WHERE id_estudiante = $id_estudiante 
+                             AND id_paralelo = $id_paralelo 
+                             AND id_asignatura = $id_asignatura 
+                             AND id_rubrica_personalizada = $id_rubrica_personalizada");
+
+    if ($qry && $db->num_rows($qry) > 0) {
+        $rubrica_estudiante = $db->fetch_assoc($qry);
+        return (float) ($rubrica_estudiante["re_calificacion"] ?? 0);
+    }
+
+    return 0;
 }
 
 function obtenerFechaAperturaSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, $id_tipo_perido, $id_periodo_lectivo)

@@ -17,6 +17,7 @@ use App\Controllers\Admin\ParaleloController;
 use App\Controllers\Admin\ParaleloInspectorController;
 use App\Controllers\Admin\ParaleloTutorController;
 use App\Controllers\Admin\PermisoController;
+use App\Controllers\Admin\PromocionParaleloController;
 use App\Controllers\Admin\RolController;
 use App\Controllers\Admin\SubnivelEducacionController;
 use App\Controllers\Admin\TareaController;
@@ -308,6 +309,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('listar', [ParaleloTutorController::class, 'listar']);
         Route::post('store', [ParaleloTutorController::class, 'store']);
         Route::post(':id/delete', [ParaleloTutorController::class, 'destroy']);
+    });
+
+    // --- Módulo Asociar Paralelos para Promoción Automática ---
+    Route::group(['prefix' => 'promocion-paralelos'], function () {
+        Route::get('/', [PromocionParaleloController::class, 'index']);
+        Route::get('listar', [PromocionParaleloController::class, 'listar']);
+        Route::post('store', [PromocionParaleloController::class, 'store']);
+        Route::post(':id/delete', [PromocionParaleloController::class, 'destroy']);
     });
 });
 
