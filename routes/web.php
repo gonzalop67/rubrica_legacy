@@ -1,5 +1,6 @@
 <?php
 
+use App\Controllers\Admin\AporteParaleloCierreController;
 use App\Controllers\Admin\AreaController;
 use App\Controllers\Admin\AsignaturaController;
 use App\Controllers\Admin\AsignaturaCursoController;
@@ -317,6 +318,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('listar', [PromocionParaleloController::class, 'listar']);
         Route::post('store', [PromocionParaleloController::class, 'store']);
         Route::post(':id/delete', [PromocionParaleloController::class, 'destroy']);
+    });
+
+    // --- Módulo Abrir / Cerrar Periodos de Evaluación ---
+    Route::group(['prefix' => 'cierres-periodos'], function () {
+        Route::get('/', [AporteParaleloCierreController::class, 'index']);
+        Route::post('listar', [AporteParaleloCierreController::class, 'listar']);
+        Route::post('actualizar', [AporteParaleloCierreController::class, 'actualizar']);
+        Route::post('procesar-masivo', [AporteParaleloCierreController::class, 'procesarMasivo']);
     });
 });
 

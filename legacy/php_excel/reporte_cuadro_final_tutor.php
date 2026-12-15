@@ -1,5 +1,5 @@
 <?php
-require_once "../vendor/autoload.php";
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 require_once '../scripts/clases/class.mysql.php';
 
@@ -31,6 +31,7 @@ function obtenerFechaCierreSupRemGracia($id_paralelo, $pe_principal, $id_periodo
          							AND pa.id_paralelo = ac.id_paralelo 
          							AND pa.id_paralelo = $id_paralelo 
          							AND id_tipo_periodo = $pe_principal 
+                                    AND ac.id_periodo_lectivo = $id_periodo_lectivo 
          							AND p.id_periodo_lectivo = $id_periodo_lectivo");
     $registro = $db->fetch_assoc($qry);
     return $registro["ap_fecha_cierre"];
@@ -40,7 +41,14 @@ function existeExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura, 
 {
     global $db;
 
-    $consulta = $db->consulta("SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND p.id_tipo_periodo = $id_tipo_periodo AND p.id_periodo_lectivo = $id_periodo_lectivo");
+    $consulta = $db->consulta("SELECT id_rubrica_evaluacion 
+                                 FROM sw_rubrica_evaluacion r, 
+                                      sw_aporte_evaluacion a, 
+                                      sw_periodo_evaluacion p 
+                                WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion 
+                                  AND a.id_periodo_evaluacion = p.id_periodo_evaluacion 
+                                  AND p.id_tipo_periodo = $id_tipo_periodo 
+                                  AND p.id_periodo_lectivo = $id_periodo_lectivo");
     $registro = $db->fetch_assoc($consulta);
     $id_rubrica_personalizada = $registro["id_rubrica_evaluacion"];
 
@@ -52,7 +60,14 @@ function obtenerExamenSupRemGracia($id_estudiante, $id_paralelo, $id_asignatura,
 {
     global $db;
 
-    $qry = $db->consulta("SELECT id_rubrica_evaluacion FROM sw_rubrica_evaluacion r, sw_aporte_evaluacion a, sw_periodo_evaluacion p WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion AND a.id_periodo_evaluacion = p.id_periodo_evaluacion AND p.id_tipo_periodo = $pe_principal AND p.id_periodo_lectivo = $id_periodo_lectivo");
+    $qry = $db->consulta("SELECT id_rubrica_evaluacion 
+                            FROM sw_rubrica_evaluacion r, 
+                                 sw_aporte_evaluacion a, 
+                                 sw_periodo_evaluacion p 
+                           WHERE r.id_aporte_evaluacion = a.id_aporte_evaluacion 
+                             AND a.id_periodo_evaluacion = p.id_periodo_evaluacion 
+                             AND p.id_tipo_periodo = $pe_principal 
+                             AND p.id_periodo_lectivo = $id_periodo_lectivo");
     $registro = $db->fetch_assoc($qry);
     $id_rubrica_personalizada = $registro["id_rubrica_evaluacion"];
 
@@ -270,7 +285,18 @@ $colPromedioFinal = array('F', 'I', 'L', 'O', 'R', 'U', 'X', 'AA', 'AD', 'AG', '
 
 // Aquí va el código para calcular los promedios anuales, supletorios y finales de cada estudiante
 
-$estudiantes = $db->consulta("SELECT e.id_estudiante, es_apellidos, es_nombres, dg_abreviatura, es_retirado FROM sw_estudiante e, sw_estudiante_periodo_lectivo p, sw_def_genero dg WHERE dg.id_def_genero = e.id_def_genero AND e.id_estudiante = p.id_estudiante AND p.id_paralelo = $id_paralelo AND activo = 1 ORDER BY es_apellidos, es_nombres");
+$estudiantes = $db->consulta("SELECT e.id_estudiante, 
+                                     es_apellidos, 
+                                     es_nombres, 
+                                     dg_abreviatura, 
+                                     es_retirado 
+                                FROM sw_estudiante e, 
+                                     sw_estudiante_periodo_lectivo p, 
+                                     sw_def_genero dg 
+                               WHERE dg.id_def_genero = e.id_def_genero 
+                                 AND e.id_estudiante = p.id_estudiante 
+                                 AND p.id_paralelo = $id_paralelo 
+                                 AND activo = 1 ORDER BY es_apellidos, es_nombres");
 $num_total_estudiantes = $db->num_rows($estudiantes);
 if ($num_total_estudiantes > 0) {
     $row = 7;
@@ -297,7 +323,9 @@ if ($num_total_estudiantes > 0) {
                                        WHERE a.id_asignatura = ac.id_asignatura 
                                          AND p.id_curso = ac.id_curso 
                                          AND a.id_tipo_asignatura = 1 
-                                         AND p.id_paralelo = $id_paralelo ORDER BY ac_orden");
+                                         AND p.id_paralelo = $id_paralelo 
+                                         AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                                       ORDER BY ac_orden");
         $total_asignaturas = $db->num_rows($asignaturas);
         if ($total_asignaturas > 0) {
             $contAsignatura = 0;
