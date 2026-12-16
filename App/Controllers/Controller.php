@@ -152,4 +152,26 @@ class Controller
             'assetBase'             => $assetBase,
         ]);
     }
+
+    protected function legacyReport(string $archivo): void
+    {
+        $nombreLimpio = basename($archivo);
+        $rutaReporte  = \RAIZ_PROYECTO . '/legacy/reportes/' . $nombreLimpio;
+
+        if (!file_exists($rutaReporte)) {
+            http_response_code(404);
+            exit('Reporte no encontrado: ' . htmlspecialchars($nombreLimpio));
+        }
+
+        error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
+        ini_set('display_errors', '0');
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        chdir(dirname($rutaReporte));
+        require $rutaReporte;
+        exit;
+    }
 }

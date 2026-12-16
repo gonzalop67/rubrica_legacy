@@ -11,6 +11,7 @@ use App\Controllers\Admin\EscalaController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MallaController;
+use App\Controllers\Admin\MatriculacionController;
 use App\Controllers\Admin\MenuController;
 use App\Controllers\Admin\NivelEducacionController;
 use App\Controllers\Admin\OfertasEducativasController;
@@ -326,6 +327,37 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('listar', [AporteParaleloCierreController::class, 'listar']);
         Route::post('actualizar', [AporteParaleloCierreController::class, 'actualizar']);
         Route::post('procesar-masivo', [AporteParaleloCierreController::class, 'procesarMasivo']);
+    });
+
+    // --- Módulo de Matriculación ---
+    Route::group(['prefix' => 'gestion-matriculacion'], function () {
+        Route::get('/', [MatriculacionController::class, 'index']);
+        
+        // Consultas dinámicas por paralelo y validaciones
+        Route::post('listar', [MatriculacionController::class, 'listarPorParalelo']);
+        Route::post('desmatriculados', [MatriculacionController::class, 'listarDesmatriculados']);
+        Route::post('verificar-cedula', [MatriculacionController::class, 'verificarCedula']);
+
+        // CRUD Estudiante en Matriculación
+        Route::post('store', [MatriculacionController::class, 'store']);
+        Route::get(':id/edit', [MatriculacionController::class, 'edit']);
+        Route::post(':id/update', [MatriculacionController::class, 'update']);
+        Route::post(':id/quitar', [MatriculacionController::class, 'quitar']);
+        Route::post(':id/reintegrar', [MatriculacionController::class, 'reintegrar']);
+        Route::post(':id/destroy', [MatriculacionController::class, 'destroy']);
+        Route::post(':id/estado-retirado', [MatriculacionController::class, 'cambiarEstadoRetirado']);
+
+        // Representante (si lo sigues usando desde este modal)
+        Route::get(':id/representante', [MatriculacionController::class, 'obtenerRepresentante']);
+        Route::post('representante/update', [MatriculacionController::class, 'actualizarRepresentante']);
+
+        // Histórico y Estudiantes Antiguos
+        Route::post('buscar-antiguos', [MatriculacionController::class, 'buscarAntiguos']);
+        Route::post('historial', [MatriculacionController::class, 'historial']);
+        Route::post('matricular-antiguo', [MatriculacionController::class, 'matricularAntiguo']);
+
+        // Reporte Certificado
+        Route::post('certificado', [MatriculacionController::class, 'certificado']);
     });
 });
 

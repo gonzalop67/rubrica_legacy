@@ -248,7 +248,7 @@ $objReader = IOFactory::createReader('Xls');
 
 $baseFilename = "CUADRO FINAL - ";
 
-// print_r($baseFilename . $numAsignaturas . " ASIGNATURAS.xls"); die();
+// print_r(__DIR__ . "/../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls"); die();
 
 $objPHPExcel = $objReader->load(__DIR__ . "/../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls");
 
@@ -261,6 +261,33 @@ $objPHPExcel->getActiveSheet()->setCellValue('D1', $nombreInstitucion)
     ->setCellValue('D92', $genero_rector)
     ->setCellValue('O91', $nombreSecretario)
     ->setCellValue('O92', $genero_secretario);
+
+/* $logoPath = __DIR__ . '/logo-presidencia-noboa.jpg'; // Ruta a tu logo
+// Logo del Gobierno
+$drawing = new Drawing();
+$drawing->setName('Logo del Gobierno');
+$drawing->setDescription('Logo Gobierno');
+$drawing->setPath($logoPath);
+$drawing->setHeight(50); // Altura en píxeles
+$drawing->setCoordinates('A1'); // Celda donde se coloca
+$drawing->setWorksheet($sheet);
+
+$queryString = "SELECT in_logo FROM sw_institucion WHERE id_institucion = 1";
+$consulta = $db->consulta($queryString);
+$registro = $db->fetch_object($consulta);
+$in_logo = $registro->in_logo;
+
+$logoInstitucionPath = __DIR__ . '/../../public/uploads/' . $in_logo;
+
+// Logo de la Institución
+$drawing2 = new Drawing();
+$drawing2->setName('Logo de la Institucion');
+$drawing2->setDescription('Logo Institucion');
+$drawing2->setPath($logoInstitucionPath);
+$drawing2->setHeight(80); // Altura en píxeles
+$drawing2->setCoordinates('W1'); // Celda donde se coloca
+$drawing2->setWorksheet($sheet);
+ */
 
 // Renombrar la hoja de calculo
 $objPHPExcel->getActiveSheet()->setTitle('CUADRO FINAL Y SUPLETORIOS');

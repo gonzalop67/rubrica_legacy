@@ -23,7 +23,10 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // 5. Carga secuencial del Core utilizando rutas unificadas
-require_once __DIR__ . '/../autoload.php'; // <--- PRIMERO EL AUTOLOAD
+require_once __DIR__ . '/../autoload.php'; // <--- PRIMERO TU AUTOLOAD (carga App\Reports\...)
+if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
+    require_once __DIR__ . '/../vendor/autoload.php'; // <--- CARGA LIBRERÍAS DE COMPOSER (FPDF)
+}
 require_once $configFile;
 require_once __DIR__ . '/../Core/helpers.php';
 

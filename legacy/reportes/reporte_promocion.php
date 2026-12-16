@@ -263,43 +263,40 @@ $pdf->Ln(1.5);
 $contador_no_aprueba = 0;
 
 if ($es_intensivo == 1) {
-     $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura, 
-                                     a.id_tipo_asignatura,
-                                     as_nombre,
-                                     ar_nombre,
-                                     ac.ac_orden
-                                FROM sw_asignatura_curso ac, 
-                                     sw_paralelo p, 
-                                     sw_asignatura a,
-                                     sw_area ar
-                               WHERE ac.id_curso = p.id_curso 
-                                 AND ac.id_asignatura = a.id_asignatura
-                                 AND ar.id_area = a.id_area 
-                                 AND a.id_tipo_asignatura = 1 
-                                 AND ac.id_periodo_lectivo = $id_periodo_lectivo
-                                 AND p.id_paralelo = $id_paralelo 
-                               ORDER BY ac.ac_orden");
-
-     $numero_asignaturas = $db->num_rows($asignaturas);
-     $hFila = ($numero_asignaturas <= 8) ? 7.5 : (($numero_asignaturas <= 12) ? 6.2 : 5.2);
-
-     // Anchos optimizados: 82 mm para ASIGNATURAS + 33 mm CUANTITATIVA + 70 mm CUALITATIVA = 185 mm
-     $pdf->SetFont('Arial', 'B', 7.5);
+     $pdf->SetFont('Arial', 'B', 8);
      $pdf->SetFillColor(200, 200, 200);
-     $pdf->Cell(82, 5.5, "ASIGNATURAS", 1, 0, 'C', 1);
-     $pdf->Cell(33, 5.5, "CALIF. CUANTITATIVA", 1, 0, 'C', 1);
-     $pdf->Cell(70, 5.5, "CALIFICACIONES CUALITATIVAS", 1, 0, 'C', 1);
+     $pdf->Cell(50, 5, "ASIGNATURAS", 1, 0, 'C', 1);
+     $pdf->Cell(50, 5, "CALIFICACIONES CUANTITATIVAS", 1, 0, 'C', 1);
+     $pdf->Cell(80, 5, "CALIFICACIONES CUALITATIVAS", 1, 0, 'C', 1);
      $pdf->Ln();
 
+     $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura, 
+                                          a.id_tipo_asignatura,
+                                          as_nombre,
+                                          ar_nombre,
+                                          ac.ac_orden
+                                     FROM sw_asignatura_curso ac, 
+                                          sw_paralelo p, 
+                                          sw_asignatura a,
+                                          sw_area ar
+                                    WHERE ac.id_curso = p.id_curso 
+                                      AND ac.id_asignatura = a.id_asignatura
+                                      AND ar.id_area = a.id_area
+                                      AND a.id_tipo_asignatura = 1 
+                                      AND ac.id_periodo_lectivo = $id_periodo_lectivo
+                                      AND p.id_paralelo = $id_paralelo 
+                                    ORDER BY ac.ac_orden");
+     $numero_asignaturas = $db->num_rows($asignaturas);
      $suma_promedios = 0;
      $contador_no_aprueba = 0;
+     $contador = 0; // Contador de asignaturas cuantitativas
 
      while ($asignatura = $db->fetch_object($asignaturas)) {
           $id_asignatura = $asignatura->id_asignatura;
-          $nombreAsignaturaISO = mb_convert_encoding($asignatura->as_nombre, 'ISO-8859-1', 'UTF-8');
-
-          // Ajuste automático de fuente para que entren nombres largos completos sin cortarse
-          cellAutoFit($pdf, 82, $hFila, $nombreAsignaturaISO, 1, 0, 'L', false, 7.5, 5.2);
+          $id_tipo_asignatura = $asignatura->id_tipo_asignatura;
+          $nombreAsignatura = substr($asignatura->as_nombre, 0, 31);
+          $pdf->SetFont('Arial', '', 7);
+          $pdf->Cell(50, 6, mb_convert_encoding($nombreAsignatura, 'ISO-8859-1', 'UTF-8'), 1, 0, 'L');
 
           $query = $db->consulta("SELECT calcular_promedio_final($id_periodo_lectivo,$id_estudiante,$id_paralelo,$id_asignatura) AS promedio_final");
           $registro = $db->fetch_object($query);
@@ -307,26 +304,30 @@ if ($es_intensivo == 1) {
           if ($promedio_final < 7) $contador_no_aprueba++;
           $suma_promedios += $promedio_final;
           $cualitativa = equiv_rendimiento($id_periodo_lectivo, truncateFloat($promedio_final, 2));
-          $promedio_final_truncado = str_replace(".", ",", number_format(truncateFloat($promedio_final, 2), 2));
+          $promedio_final_truncado = number_format(truncateFloat($promedio_final, 2), 2);
+          $promedio_final_truncado = str_replace(".", ",", $promedio_final_truncado);
+          $pdf->Cell(50, 6, $promedio_final_truncado, 1, 0, 'C');
+          $pdf->Cell(80, 6, mb_convert_encoding($cualitativa, 'ISO-8859-1', 'UTF-8'), 1, 0, 'C');
 
-          $pdf->SetFont('Arial', '', 7.5);
-          $pdf->Cell(33, $hFila, $promedio_final_truncado, 1, 0, 'C');
-          $pdf->Cell(70, $hFila, mb_convert_encoding($cualitativa, 'ISO-8859-1', 'UTF-8'), 1, 1, 'C');
+          $pdf->Ln();
      }
 
      $pdf->SetFont('Arial', 'B', 8);
      $pdf->SetFillColor(204, 204, 204);
-     $pdf->Cell(115, 6, "PROMEDIO GENERAL", 1, 0, 'C', 1);
+     $pdf->Cell(100, 7, "PROMEDIO GENERAL", 1, 0, 'C', 1);
 
      $promedio_general = $suma_promedios / $numero_asignaturas;
-     $promedio_general_truncado = str_replace(".", ",", number_format(truncateFloat($promedio_general, 2), 2));
-     $pdf->Cell(70, 6, $promedio_general_truncado, 1, 1, 'C', 1);
+     $promedio_general_truncado = number_format(truncateFloat($promedio_general, 2), 2);
+     $promedio_general_truncado = str_replace(".", ",", $promedio_general_truncado);
+     $pdf->Cell(80, 7, $promedio_general_truncado, 1, 0, 'C', 1);
+
+     $pdf->Ln();
 
      $pdf->SetFont('Arial', 'B', 7);
      $text = mb_convert_encoding("EVALUACIÓN DE COMPORTAMIENTO (Cualitativo)", 'ISO-8859-1', 'UTF-8');
-     $pdf->Cell(115, 6, $text, 1, 0, 'C', 1);
+     $pdf->Cell(100, 7, $text, 1, 0, 'C', 1);
 
-     // Cálculo del comportamiento anual
+     // Calculo del comportamiento anual
      $periodo_eval_comp = $db->consulta("SELECT id_periodo_evaluacion FROM sw_periodo_evaluacion WHERE id_periodo_lectivo = $id_periodo_lectivo AND id_tipo_periodo = 1");
      $num_total_registros = $db->num_rows($periodo_eval_comp);
      if ($num_total_registros > 0) {
@@ -339,7 +340,7 @@ if ($es_intensivo == 1) {
                                                     sw_asignatura_curso ac, 
                                                     sw_paralelo p 
                                               WHERE a.id_asignatura = ac.id_asignatura 
-                                                AND ac.id_periodo_lectivo = $id_periodo_lectivo 
+                                                AND ac.id_periodo_lectivo = $id_periodo_lectivo
                                                 AND p.id_curso = ac.id_curso 
                                                 AND a.id_tipo_asignatura = 1
                                                 AND p.id_paralelo = $id_paralelo 
@@ -353,9 +354,13 @@ if ($es_intensivo == 1) {
                     while ($asignatura = $db->fetch_object($asignaturas)) {
                          $contador_asignaturas++;
                          $id_asignatura = $asignatura->id_asignatura;
+
+                         // Aqui se consulta la calificacion del comportamiento ingresada por cada docente
                          $calificaciones = $db->consulta("SELECT calcular_comp_asignatura($id_periodo_evaluacion, $id_estudiante, $id_paralelo, $id_asignatura) AS calificacion");
                          $calificaciones = $db->fetch_object($calificaciones);
-                         $suma_comp_asignatura += ceil($calificaciones->calificacion);
+                         $calificacion = ceil($calificaciones->calificacion);
+
+                         $suma_comp_asignatura += $calificacion;
                     }
 
                     $promedio_comp = ceil($suma_comp_asignatura / $contador_asignaturas);
@@ -371,7 +376,7 @@ if ($es_intensivo == 1) {
      $registro = $db->fetch_object($query);
      $equivalencia = $registro->ec_equivalencia;
 
-     $pdf->Cell(70, 6, $equivalencia, 1, 1, 'C', 1);
+     $pdf->Cell(80, 7, $equivalencia, 1, 1, 'C', 1);
 } else {
      $asignaturas = $db->consulta("SELECT DISTINCT a.id_asignatura, 
                                           a.id_tipo_asignatura,
@@ -531,16 +536,18 @@ if ($es_intensivo == 1) {
 }
 $pdf->Cell(0, 5.5, $text, 0, 1, 'L', false);
 
-// Fecha separada hacia abajo y alineada al costado derecho (ancho total de tabla = 185 mm)
-$yFecha = max($pdf->GetY() + 4, 212);
-$pdf->SetY($yFecha);
-
+// Fecha pegada justo debajo de "Para certificar..." alineada a la izquierda y en negrita desde la ciudad
 $pdf->SetFont('Arial', '', 9);
-$textoFecha = mb_convert_encoding("Dado y firmado en: " . $ciudadInstitucion . ", " . fecha_actual(), 'ISO-8859-1', 'UTF-8');
-$pdf->Cell(185, 5.5, $textoFecha, 0, 1, 'R', false);
+$prefijo = mb_convert_encoding("Dado y firmado en: ", 'ISO-8859-1', 'UTF-8');
+$wPrefijo = $pdf->GetStringWidth($prefijo);
+$pdf->Cell($wPrefijo, 5.5, $prefijo, 0, 0, 'L', false);
 
-// Firmas en la parte inferior (Y=235 o 15 mm debajo de la fecha)
-$yFirmas = max($pdf->GetY() + 15, 235);
+$pdf->SetFont('Arial', 'B', 9);
+$ciudadYFecha = mb_convert_encoding($ciudadInstitucion . ", " . fecha_actual(), 'ISO-8859-1', 'UTF-8');
+$pdf->Cell(0, 5.5, $ciudadYFecha, 0, 1, 'L', false);
+
+// Firmas abajo: si hay pocas materias baja a Y=235; si hay muchas deja 14 mm bajo la fecha sin pisar Y=262
+$yFirmas = max($pdf->GetY() + 14, 235);
 $pdf->SetY($yFirmas);
 
 // Firmas de Rector/a y Secretaría

@@ -10,10 +10,9 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 
 function truncateFloat($number, $digitos)
 {
-    $raiz = 10;
-    $multiplicador = pow($raiz, $digitos);
-    $resultado = ((int)($number * $multiplicador)) / $multiplicador;
-    return $resultado;
+    $multiplicador = pow(10, $digitos);
+    $limpio = round($number, 10);
+    return ((int)($limpio * $multiplicador)) / $multiplicador;
 }
 
 function obtenerFechaCierreSupRemGracia($id_paralelo, $pe_principal, $id_periodo_lectivo)
@@ -350,20 +349,23 @@ if ($num_total_estudiantes > 0) {
                 if ($retirado != 'S') {
                     $query = $db->consulta("SELECT calcular_promedio_periodo_lectivo($id_periodo_lectivo, $id_estudiante, $id_paralelo, $id_asignatura) AS promedio");
                     $calificacion = $db->fetch_assoc($query);
-                    $promedio_anual = $calificacion["promedio"];
+                    $promedio_anual = (float)$calificacion["promedio"];
 
-                    $promedio_anual_truncado = $promedio_anual == 0 ? "" : substr($promedio_anual, 0, strpos($promedio_anual, '.') + 3);
-
-                    // $promedio_anual_truncado = truncateFloat($promedio_anual, 2);
-
-                    $nota_anual_truncada = $promedio_anual_truncado == 0 ? "" : substr($promedio_anual_truncado, 0, strpos($promedio_anual_truncado, '.') + 3);
+                    if ($promedio_anual == 0) {
+                        $nota_anual_truncada = "";
+                    } else {
+                        // Limpia desfases como 6.9993 o 6.9999 a 7, sin alterar un 6.99 real
+                        $limpio = round($promedio_anual, 3);
+                        $truncado = floor($limpio * 100) / 100;
+                        $nota_anual_truncada = number_format($truncado, 2, '.', '');
+                    }
 
                     $objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $row, $nota_anual_truncada);
 
                     $query = $db->consulta("SELECT pe_anio_inicio FROM sw_periodo_lectivo WHERE id_periodo_lectivo = $id_periodo_lectivo");
                     $pe_anio_inicio = $db->fetch_object($query)->pe_anio_inicio;
 
-                    if ($promedio_anual_truncado >= 7) {
+                    if ($nota_anual_truncada >= 7) {
                         $contAprobadas++;
                     } else {
 
