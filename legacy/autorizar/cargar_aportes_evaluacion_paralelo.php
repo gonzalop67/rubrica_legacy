@@ -3,7 +3,9 @@ require_once("../scripts/clases/class.mysql.php");
 $db = new MySQL();
 
 $id_paralelo = $_POST["id_paralelo"];
-$id_periodo_lectivo = $_POST["id_periodo_lectivo"];
+
+session_start();
+$id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
 
 $qry = "SELECT c.id_curso FROM sw_curso c, sw_paralelo p WHERE c.id_curso = p.id_curso AND p.id_paralelo = $id_paralelo";
 $consulta = $db->consulta($qry);

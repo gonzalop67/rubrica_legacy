@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Controllers\Admin;
+namespace App\Controllers\Secretaria;
 
 use App\Controllers\Controller;
-use App\Models\Admin\Matriculacion;
+use App\Models\Secretaria\Matriculacion;
 use App\Reports\CertificadoMatriculaReport;
 
 class MatriculacionController extends Controller
@@ -42,7 +42,7 @@ class MatriculacionController extends Controller
             "SELECT id_def_nacionalidad, dn_nombre FROM sw_def_nacionalidad ORDER BY id_def_nacionalidad ASC"
         )->get();
 
-        return $this->view('admin.matriculacion.index', compact(
+        return $this->view('secretaria.matriculacion.index', compact(
             'title',
             'periodoTerminado',
             'paralelos',

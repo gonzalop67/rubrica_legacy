@@ -635,11 +635,11 @@ class selects extends MySQL
 										FROM sw_paralelo p, 
 											 sw_curso c, 
 											 sw_especialidad e, 
-											 sw_tipo_educacion t, 
+											 sw_sub_nivel_educacion s, 
 											 sw_jornada j
 									   WHERE p.id_curso = c.id_curso 
 									     AND c.id_especialidad = e.id_especialidad 
-										 AND e.id_tipo_educacion = t.id_tipo_educacion 
+										 AND s.id = e.subnivel_id 
 										 AND j.id_jornada = p.id_jornada 
 										 AND p.id_periodo_lectivo = " . $this->id_periodo_lectivo
 			. " ORDER BY pa_orden ASC");

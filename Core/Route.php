@@ -46,7 +46,8 @@ class Route
                 $prefix .= '/' . trim($group['prefix'], '/');
             }
             if (!empty($group['middleware'])) {
-                $groupMiddlewares = array_merge($groupMiddlewares, (array) $group['middleware']);
+                $mws = is_array($group['middleware']) ? $group['middleware'] : [$group['middleware']];
+                $groupMiddlewares = array_merge($groupMiddlewares, $mws);
             }
         }
 
@@ -122,7 +123,7 @@ class Route
         if (str_ends_with($targetPath, '/admin.php')) {
             $targetPath = 'admin.php';
         }
-        
+
         $legacyFile = $legacyBaseDir . '/' . $targetPath;
 
         if (is_dir($legacyFile)) {

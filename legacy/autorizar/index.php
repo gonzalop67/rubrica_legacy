@@ -10,15 +10,15 @@
         <div class="box box-solid">
             <div class="box-body">
                 <div class="row">
-                    <div class="col-md-4">
+                    <!-- <div class="col-md-4">
                         <div class="form-group">
                             <label for="cboPeriodosLectivos">Periodo Lectivo:</label>
                             <select name="cboPeriodosLectivos" id="cboPeriodosLectivos" class="form-control">
                                 <option value="0">Seleccione un periodo lectivo...</option>
                             </select>
                         </div>
-                    </div>
-                    <div class="col-md-4">
+                    </div> -->
+                    <div class="col-md-6">
                         <div class="form-group">
                             <label for="cboParalelos">Paralelo:</label>
                             <select name="cboParalelos" id="cboParalelos" class="form-control">
@@ -26,7 +26,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <div class="form-group">
                             <label for="cboAportesEvaluacion">Aporte de Evaluación:</label>
                             <select name="cboAportesEvaluacion" id="cboAportesEvaluacion" class="form-control">
@@ -54,23 +54,9 @@
 
 <script>
     $(document).ready(function() {
-        cargarPeriodosLectivos();
-        $("#cboParalelos").attr("disabled", true);
-        $("#cboAportesEvaluacion").attr("disabled", true);
-        $("#text_message").html("Debe seleccionar un periodo lectivo...");
+        $("#text_message").html("Debe seleccionar un paralelo...");
 
-        $("#cboPeriodosLectivos").change(function(e) {
-            e.preventDefault();
-            var id_periodo_lectivo = $(this).val();
-            if (id_periodo_lectivo == 0) {
-                $("#cboParalelos").attr("disabled", true);
-                $("#text_message").html("Debe seleccionar un periodo lectivo...");
-            } else {
-                cargarParalelos();
-                $("#cboParalelos").attr("disabled", false);
-                $("#text_message").html("Debe seleccionar un paralelo...");
-            }
-        });
+        cargarParalelos();
 
         $("#cboParalelos").change(function(e) {
             e.preventDefault();
@@ -97,17 +83,6 @@
             cargarEstudiantes(id_paralelo, id_aporte_evaluacion);
         });
     });
-
-    function cargarPeriodosLectivos() {
-        $.ajax({
-            type: "GET",
-            url: "scripts/cargar_periodos_lectivos_vigentes.php",
-            dataType: "html",
-            success: function(resultado) {
-                $('#cboPeriodosLectivos').append(resultado);
-            }
-        });
-    }
 
     function cargarParalelos() {
         var id_periodo_lectivo = $("#cboPeriodosLectivos").val();

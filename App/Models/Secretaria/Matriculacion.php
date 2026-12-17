@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models\Admin;
+namespace App\Models\Secretaria;
 
 use App\Models\Model;
 
