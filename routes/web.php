@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
+use App\Controllers\Reportes\ReporteParcialController;
 use App\Controllers\Secretaria\LibretacionController;
 use App\Controllers\Secretaria\MatriculacionController;
 use App\Controllers\Secretaria\ReporteMatriculadosController;
@@ -60,6 +61,12 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [TareaController::class, 'delete']);
         Route::post(':id/restore', [TareaController::class, 'restore']);
         Route::post(':id/destroy', [TareaController::class, 'destroy']);
+    });
+
+    Route::group(['prefix' => 'reporte-parciales'], function () {
+        Route::get('/', [ReporteParcialController::class, 'index']);
+        Route::post('aportes', [ReporteParcialController::class, 'listarAportes']);
+        Route::post('excel', [ReporteParcialController::class, 'generarExcel']);
     });
 
     // ---------------------------------------------------------------------

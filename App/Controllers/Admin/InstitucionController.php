@@ -83,7 +83,12 @@ class InstitucionController extends Controller
                     $extensions_validas = ['jpg', 'jpeg', 'png', 'svg'];
                     if (in_array($fileExtension, $extensions_validas)) {
 
-                        $uploadFileDir = $_SERVER['DOCUMENT_ROOT'] . '/public/uploads/';
+                        $uploadFileDir = RAIZ_PROYECTO . '/public/uploads/';
+
+                        if (!is_dir($uploadFileDir)) {
+                            mkdir($uploadFileDir, 0755, true);
+                        }
+
                         $nuevo_nombre = 'logo_' . time() . '_' . uniqid() . '.' . $fileExtension;
                         $dest_path = $uploadFileDir . $nuevo_nombre;
 

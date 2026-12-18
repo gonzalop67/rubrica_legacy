@@ -238,7 +238,8 @@ class LibretacionController extends Controller
              INNER JOIN sw_paralelo p ON ac.id_curso = p.id_curso
              INNER JOIN sw_asignatura a ON ac.id_asignatura = a.id_asignatura
              INNER JOIN sw_area ar ON ar.id_area = a.id_area
-             WHERE p.id_paralelo = ?
+             WHERE p.id_paralelo = ? 
+             AND ac.id_periodo_lectivo = $idPeriodoLectivo 
              ORDER BY ac.ac_orden ASC",
             [$idParalelo],
             'i'
