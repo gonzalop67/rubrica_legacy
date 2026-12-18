@@ -15,12 +15,15 @@ function fecha_actual()
      return date("j") . " de " . $mes . " de " . date("Y");
 }
 
-function truncateFloat($number, $digitos)
+// 1. Reemplaza truncateFloat() por la versión con corrección binaria:
+function truncateFloat(float $valor, int $digitos = 2): float
 {
-     $raiz = 10;
-     $multiplicador = pow($raiz, $digitos);
-     $resultado = ((int)($number * $multiplicador)) / $multiplicador;
-     return $resultado;
+     if ($valor == 0.0) {
+          return 0.0;
+     }
+     $multiplicador = pow(10, $digitos);
+     $comprobacion  = $valor + 0.000001;
+     return floor($comprobacion * $multiplicador) / $multiplicador;
 }
 
 function equiv_rendimiento($id_periodo_lectivo, $calificacion)
@@ -283,10 +286,12 @@ if ($es_intensivo == 1) {
           $query = $db->consulta("SELECT calcular_promedio_final($id_periodo_lectivo,$id_estudiante,$id_paralelo,$id_asignatura) AS promedio_final");
           $registro = $db->fetch_object($query);
           $promedio_final = $registro->promedio_final;
-          if ($promedio_final < 7) $contador_no_aprueba++;
-          $suma_promedios += $promedio_final;
-          $cualitativa = equiv_rendimiento($id_periodo_lectivo, truncateFloat($promedio_final, 2));
-          $promedio_final_truncado = str_replace(".", ",", number_format(truncateFloat($promedio_final, 2), 2));
+          $promedio_truncado = truncateFloat((float)$promedio_final, 2);
+
+          if ($promedio_truncado < 7) $contador_no_aprueba++;
+          $suma_promedios += $promedio_truncado;
+          $cualitativa = equiv_rendimiento($id_periodo_lectivo, $promedio_truncado);
+          $promedio_final_truncado = str_replace(".", ",", number_format($promedio_truncado, 2));
 
           $pdf->Cell(37, 5.2, $promedio_final_truncado, 1, 0, 'C');
           $pdf->Cell(75, 5.2, mb_convert_encoding($cualitativa, 'ISO-8859-1', 'UTF-8'), 1, 1, 'C');
@@ -396,10 +401,12 @@ if ($es_intensivo == 1) {
                $query = $db->consulta("SELECT calcular_promedio_final($id_periodo_lectivo,$id_estudiante,$id_paralelo,$id_asignatura) AS promedio_final");
                $registro = $db->fetch_object($query);
                $promedio_final = $registro->promedio_final;
-               if ($promedio_final < 7) $contador_no_aprueba++;
-               $suma_promedios += $promedio_final;
-               $cualitativa = equiv_rendimiento($id_periodo_lectivo, $promedio_final);
-               $promedio_final_truncado = str_replace(".", ",", number_format(truncateFloat($promedio_final, 2), 2));
+               $promedio_truncado = truncateFloat((float)$promedio_final, 2);
+
+               if ($promedio_truncado < 7) $contador_no_aprueba++;
+               $suma_promedios += $promedio_truncado;
+               $cualitativa = equiv_rendimiento($id_periodo_lectivo, $promedio_truncado);
+               $promedio_final_truncado = str_replace(".", ",", number_format($promedio_truncado, 2));
                $pdf->Cell(23, 4.8, $promedio_final_truncado, 1, 0, 'C');
                $pdf->Cell(65, 4.8, mb_convert_encoding($cualitativa, 'ISO-8859-1', 'UTF-8'), 1, 1, 'C');
                $contador++;

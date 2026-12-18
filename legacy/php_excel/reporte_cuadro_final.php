@@ -7,12 +7,14 @@ $db = new MySQL();
 //call iofactory instead of xlsx writer
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
-function truncateFloat($number, $digitos)
+function truncateFloat(float $valor, int $digitos = 2): float
 {
-    $raiz = 10;
-    $multiplicador = pow($raiz, $digitos);
-    $resultado = ((int)($number * $multiplicador)) / $multiplicador;
-    return $resultado;
+    if ($valor == 0.0) {
+        return 0.0;
+    }
+    $multiplicador = pow(10, $digitos);
+    $comprobacion  = $valor + 0.000001;
+    return floor($comprobacion * $multiplicador) / $multiplicador;
 }
 
 function obtenerFechaCierreSupRemGracia($id_paralelo, $pe_principal, $id_periodo_lectivo)
@@ -144,9 +146,6 @@ $genero_secretario  = 'SECRETARI' . $terminacion;
 $periodo_lectivo = new periodos_lectivos();
 $nombrePeriodoLectivo = $periodo_lectivo->obtenerNombrePeriodoLectivo($id_periodo_lectivo);
 
-$periodo_lectivo = new periodos_lectivos();
-$nombrePeriodoLectivo = $periodo_lectivo->obtenerNombrePeriodoLectivo($id_periodo_lectivo);
-
 $paralelo = new paralelos();
 $nomParalelo = $paralelo->obtenerNomParalelo($id_paralelo);
 $nombreParalelo = $paralelo->obtenerNombreParalelo($id_paralelo);
@@ -156,7 +155,6 @@ $resultado = $db->fetch_object($consulta);
 $id_curso = $resultado->id_curso;
 
 $cursos = new cursos();
-//$bol_proyectos = $cursos->obtenerBolProyectos($id_curso);
 
 // Primero busco la plantilla adecuada de acuerdo al numero de asignaturas del paralelo
 $numAsignaturas = $paralelo->contarAsignaturas($id_paralelo, $id_curso, 1);
@@ -241,14 +239,10 @@ switch ($numAsignaturas) {
         break;
 }
 
-//$objReader = PHPExcel_IOFactory::createReader('Excel5');
-
 //load the template
 $objReader = IOFactory::createReader('Xls');
 
 $baseFilename = "CUADRO FINAL - ";
-
-// print_r(__DIR__ . "/../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls"); die();
 
 $objPHPExcel = $objReader->load(__DIR__ . "/../templates/" . $baseFilename . $numAsignaturas . " ASIGNATURAS.xls");
 
@@ -261,33 +255,6 @@ $objPHPExcel->getActiveSheet()->setCellValue('D1', $nombreInstitucion)
     ->setCellValue('D92', $genero_rector)
     ->setCellValue('O91', $nombreSecretario)
     ->setCellValue('O92', $genero_secretario);
-
-/* $logoPath = __DIR__ . '/logo-presidencia-noboa.jpg'; // Ruta a tu logo
-// Logo del Gobierno
-$drawing = new Drawing();
-$drawing->setName('Logo del Gobierno');
-$drawing->setDescription('Logo Gobierno');
-$drawing->setPath($logoPath);
-$drawing->setHeight(50); // Altura en píxeles
-$drawing->setCoordinates('A1'); // Celda donde se coloca
-$drawing->setWorksheet($sheet);
-
-$queryString = "SELECT in_logo FROM sw_institucion WHERE id_institucion = 1";
-$consulta = $db->consulta($queryString);
-$registro = $db->fetch_object($consulta);
-$in_logo = $registro->in_logo;
-
-$logoInstitucionPath = __DIR__ . '/../../public/uploads/' . $in_logo;
-
-// Logo de la Institución
-$drawing2 = new Drawing();
-$drawing2->setName('Logo de la Institucion');
-$drawing2->setDescription('Logo Institucion');
-$drawing2->setPath($logoInstitucionPath);
-$drawing2->setHeight(80); // Altura en píxeles
-$drawing2->setCoordinates('W1'); // Celda donde se coloca
-$drawing2->setWorksheet($sheet);
- */
 
 // Renombrar la hoja de calculo
 $objPHPExcel->getActiveSheet()->setTitle('CUADRO FINAL Y SUPLETORIOS');
@@ -332,7 +299,7 @@ if ($num_total_estudiantes > 0) {
         if ($total_asignaturas > 0) {
             $contAsignatura = 0;
             $rowAsignatura = 5;
-            // $sumaPromedios = 0;
+            $sumaPromediosFinales = 0;
             $contAprobadas = 0;
             $num_supletorios = 0;
             $num_remediales = 0;
@@ -354,11 +321,9 @@ if ($num_total_estudiantes > 0) {
                     $calificacion = $db->fetch_assoc($query);
                     $promedio_anual = $calificacion["promedio"];
 
-                    $promedio_anual_truncado = $promedio_anual == 0 ? "" : substr($promedio_anual, 0, strpos($promedio_anual, '.') + 3);
+                    $promedio_anual_truncado = truncateFloat((float)$promedio_anual);
 
-                    // $promedio_anual_truncado = truncateFloat($promedio_anual, 2);
-
-                    $nota_anual_truncada = $promedio_anual_truncado == 0 ? "" : substr($promedio_anual_truncado, 0, strpos($promedio_anual_truncado, '.') + 3);
+                    $nota_anual_truncada = $promedio_anual_truncado == 0 ? "" : $promedio_anual_truncado;
 
                     $objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $row, $nota_anual_truncada);
 
@@ -377,7 +342,8 @@ if ($num_total_estudiantes > 0) {
                                         $contAprobadas++;
                                     }
 
-                                    $supletorio = $supletorio == 0 ? "" : substr($supletorio, 0, strpos($supletorio, '.') + 3);
+                                    $supletorio_truncado = truncateFloat((float)$supletorio);
+                                    $supletorio = $supletorio_truncado == 0 ? "" : $supletorio_truncado;
 
                                     $objPHPExcel->getActiveSheet()->setCellValue($colSupletorio[$contAsignatura] . $row, $supletorio);
                                 } else {
@@ -402,7 +368,8 @@ if ($num_total_estudiantes > 0) {
                                         $contNoAprobadas++;
                                     }
 
-                                    $supletorio = $supletorio == 0 ? "" : substr($supletorio, 0, strpos($supletorio, '.') + 3);
+                                    $supletorio_truncado = truncateFloat((float)$supletorio);
+                                    $supletorio = $supletorio_truncado == 0 ? "" : $supletorio_truncado;
 
                                     $objPHPExcel->getActiveSheet()->setCellValue($colSupletorio[$contAsignatura] . $row, $supletorio);
                                 } else {
@@ -413,18 +380,24 @@ if ($num_total_estudiantes > 0) {
                             }
                         }
                     }
+
+                    // Promediar con el valor exacto devuelto por calcular_promedio_final() para que coincida con el Certificado de Promoción (9.75)
+                    $sumaPromediosFinales += (float)$promedio_final;
+                    $promedio_final_truncado = truncateFloat((float)$promedio_final);
+                    $celda_promedio_final = $promedio_final_truncado == 0 ? "" : $promedio_final_truncado;
+                    $objPHPExcel->getActiveSheet()->setCellValue($colPromedioFinal[$contAsignatura] . $row, $celda_promedio_final);
                 } else {
                     $objPHPExcel->getActiveSheet()->setCellValue($colPromedioGeneral . $row, "");
                     $objPHPExcel->getActiveSheet()->setCellValue($colComportamiento . $row, "");
                 }
 
-                $promedio_final = $promedio_final == 0 ? "" : substr($promedio_final, 0, strpos($promedio_final, '.') + 3);
-
-                if ($retirado != 'S') {
-                    $objPHPExcel->getActiveSheet()->setCellValue($colPromedioFinal[$contAsignatura] . $row, $promedio_final);
-                }
-
                 $contAsignatura++;
+            }
+
+            // Escribir el Promedio General calculado sobre los promedios exactos de cada asignatura
+            if ($retirado != 'S') {
+                $promedio_general = truncateFloat($sumaPromediosFinales / $contAsignatura);
+                $objPHPExcel->getActiveSheet()->setCellValue($colPromedioGeneral . $row, $promedio_general == 0 ? "" : $promedio_general);
             }
 
             // Aqui va la leyenda de Observaciones de acuerdo al número de supletorios y remediales

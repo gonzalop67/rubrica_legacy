@@ -8,11 +8,13 @@ $db = new MySQL();
 //call iofactory instead of xlsx writer
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
-function truncateFloat($number, $digitos)
+function truncateFloat(float $valor)
 {
-    $multiplicador = pow(10, $digitos);
-    $limpio = round($number, 10);
-    return ((int)($limpio * $multiplicador)) / $multiplicador;
+    if ($valor == 0.0) {
+        return 0.0;
+    }
+    $comprobacion = $valor + 0.000001;
+    return floor($comprobacion * 100) / 100;
 }
 
 function obtenerFechaCierreSupRemGracia($id_paralelo, $pe_principal, $id_periodo_lectivo)
@@ -355,9 +357,7 @@ if ($num_total_estudiantes > 0) {
                         $nota_anual_truncada = "";
                     } else {
                         // Limpia desfases como 6.9993 o 6.9999 a 7, sin alterar un 6.99 real
-                        $limpio = round($promedio_anual, 3);
-                        $truncado = floor($limpio * 100) / 100;
-                        $nota_anual_truncada = number_format($truncado, 2, '.', '');
+                        $nota_anual_truncada = truncateFloat($promedio_anual);
                     }
 
                     $objPHPExcel->getActiveSheet()->setCellValue($colAsignaturas[$contAsignatura] . $row, $nota_anual_truncada);

@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
+use App\Controllers\Secretaria\LibretacionController;
 use App\Controllers\Secretaria\MatriculacionController;
 use App\Controllers\Secretaria\ReporteMatriculadosController;
 
@@ -347,6 +348,13 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::group(['prefix' => 'reporte-matriculados'], function () {
             Route::get('/', [ReporteMatriculadosController::class, 'index']);
             Route::post('pdf', [ReporteMatriculadosController::class, 'generarPdf']);
+        });
+
+        Route::group(['prefix' => 'gestion-libretacion'], function () {
+            Route::get('/', [LibretacionController::class, 'index']);
+            Route::post('estudiantes', [LibretacionController::class, 'listarEstudiantes']);
+            Route::post('subperiodo-pdf', [LibretacionController::class, 'generarSubperiodoPdf']);
+            Route::post('anual-pdf', [LibretacionController::class, 'generarAnualPdf']);
         });
     });
 

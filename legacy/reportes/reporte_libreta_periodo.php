@@ -62,8 +62,11 @@ class PDF extends FPDF
         //Logo Izquierda
         $this->Image('logo-presidencia-noboa.jpg', 10, 5, 33);
         //Logo Derecha
-        $logoInstitucion = dirname(dirname(__FILE__)) . '/public/uploads/' . $this->logoInstitucion;
-        $this->Image($logoInstitucion, 210 - 40, 5, 23);
+        // Línea 39: sube 3 niveles hasta la raíz del proyecto y valida que exista
+        $logoInstitucion = dirname(__FILE__, 3) . '/public/uploads/' . $this->logoInstitucion;
+        if (!empty($this->logoInstitucion) && file_exists($logoInstitucion)) {
+            $this->Image($logoInstitucion, 210 - 40, 5, 23);
+        }
         //Nombre de la IE
         $this->SetFont('Times', 'B', 14);
         $title = $this->nombreInstitucion;
@@ -276,6 +279,7 @@ $asignaturas = $db->consulta("SELECT a.id_asignatura,
 							     AND ac.id_asignatura = a.id_asignatura
 								 AND ar.id_area = a.id_area 
 								 AND id_paralelo = $id_paralelo 
+                                 AND ac.id_periodo_lectivo = $id_periodo_lectivo  
 							 ORDER BY ac_orden");
 $numero_asignaturas = $db->num_rows($asignaturas);
 $suma_promedios = 0;
