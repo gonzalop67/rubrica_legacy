@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
+use App\Controllers\Reportes\ReporteAnualController;
 use App\Controllers\Reportes\ReporteParcialController;
 use App\Controllers\Reportes\ReporteSubperiodoController;
 use App\Controllers\Secretaria\LibretacionController;
@@ -74,6 +75,12 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('/', [ReporteSubperiodoController::class, 'index']);
         Route::post('excel', [ReporteSubperiodoController::class, 'generarExcel']);
     });
+
+    Route::group(['prefix' => 'reporte-anual'], function () {
+        Route::get('/', [ReporteAnualController::class, 'index']);
+        Route::post('excel', [ReporteAnualController::class, 'generarExcel']);
+    });
+
 
     // ---------------------------------------------------------------------
     // B. PERFIL: ADMINISTRADOR (Seguridad, Estructura Académica y Mallas)
