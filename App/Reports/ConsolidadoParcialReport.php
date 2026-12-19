@@ -54,9 +54,6 @@ class ConsolidadoParcialReport
 
         // Logos
         $logoGobierno = RAIZ_PROYECTO . '/public/img/logo-presidencia-noboa.jpg';
-        if (!file_exists($logoGobierno)) {
-            $logoGobierno = RAIZ_PROYECTO . '/legacy/php_excel/logo-presidencia-noboa.jpg';
-        }
         if (file_exists($logoGobierno)) {
             $drawing = new Drawing();
             $drawing->setName('Logo del Gobierno');
@@ -79,10 +76,10 @@ class ConsolidadoParcialReport
 
         // Encabezados principales
         $sheet->setCellValue('A1', $nombreInstitucion)
-              ->setCellValue('A2', 'REPORTE CONSOLIDADO DEL ' . $nombreAporteEvaluacion)
-              ->setCellValue('A3', 'CURSO: ' . $nombreParalelo . ' (' . $nombrePeriodoLectivo . ')')
-              ->setCellValue('C5', 'JORNADA ' . $jornada)
-              ->setCellValue('G5', 'CICLO: ' . $ciclo);
+            ->setCellValue('A2', 'REPORTE CONSOLIDADO DEL ' . $nombreAporteEvaluacion)
+            ->setCellValue('A3', 'CURSO: ' . $nombreParalelo . ' (' . $nombrePeriodoLectivo . ')')
+            ->setCellValue('C5', 'JORNADA ' . $jornada)
+            ->setCellValue('G5', 'CICLO: ' . $ciclo);
 
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(18);
         $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(16);

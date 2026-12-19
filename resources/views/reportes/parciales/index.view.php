@@ -16,8 +16,8 @@
         <div class="box box-info">
             <div class="box-header with-border">
                 <div style="margin-top: 10px;">
-                    <form id="form_reporte_parciales" action="{{ $assetBase }}/reporte-parciales/excel" target="_blank"
-                        method="POST" class="form-horizontal">
+                    <form id="form_reporte_parciales" action="{{ $assetBase }}/reporte-parciales/excel" method="POST"
+                        class="form-horizontal">
                         <div class="form-group">
                             <label for="cboPeriodos" class="col-sm-2 control-label text-right">Periodo:</label>
                             <div class="col-sm-10">
@@ -104,7 +104,7 @@
                     } else {
                         Swal.fire('Atención',
                             'No se encontraron aportes para el periodo seleccionado.', 'warning'
-                            );
+                        );
                     }
                 }, 'json').fail(function() {
                     Swal.fire('Error', 'No se pudieron cargar los aportes de evaluación.', 'error');

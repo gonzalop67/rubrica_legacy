@@ -27,6 +27,7 @@ use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
 use App\Controllers\Reportes\ReporteParcialController;
+use App\Controllers\Reportes\ReporteSubperiodoController;
 use App\Controllers\Secretaria\LibretacionController;
 use App\Controllers\Secretaria\MatriculacionController;
 use App\Controllers\Secretaria\ReporteMatriculadosController;
@@ -67,6 +68,11 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::get('/', [ReporteParcialController::class, 'index']);
         Route::post('aportes', [ReporteParcialController::class, 'listarAportes']);
         Route::post('excel', [ReporteParcialController::class, 'generarExcel']);
+    });
+
+    Route::group(['prefix' => 'reporte-subperiodos'], function () {
+        Route::get('/', [ReporteSubperiodoController::class, 'index']);
+        Route::post('excel', [ReporteSubperiodoController::class, 'generarExcel']);
     });
 
     // ---------------------------------------------------------------------
