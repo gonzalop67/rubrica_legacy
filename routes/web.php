@@ -32,6 +32,7 @@ use App\Controllers\Reportes\ReporteParcialController;
 use App\Controllers\Reportes\ReporteSubperiodoController;
 use App\Controllers\Secretaria\LibretacionController;
 use App\Controllers\Secretaria\MatriculacionController;
+use App\Controllers\Secretaria\PromocionController;
 use App\Controllers\Secretaria\ReporteMatriculadosController;
 
 use Core\Route;
@@ -380,6 +381,12 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('estudiantes', [LibretacionController::class, 'listarEstudiantes']);
             Route::post('subperiodo-pdf', [LibretacionController::class, 'generarSubperiodoPdf']);
             Route::post('anual-pdf', [LibretacionController::class, 'generarAnualPdf']);
+        });
+
+        Route::group(['prefix' => 'reporte-promociones'], function () {
+            Route::get('/', [PromocionController::class, 'index']);
+            Route::post('estudiantes', [PromocionController::class, 'listarEstudiantes']);
+            Route::post('pdf', [PromocionController::class, 'generarPdf']);
         });
     });
 
