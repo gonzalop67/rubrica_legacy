@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
+use App\Controllers\Reportes\InformeAnualController;
 use App\Controllers\Reportes\InformeParcialController;
 use App\Controllers\Reportes\InformeSubperiodoController;
 use App\Controllers\Reportes\ReporteAnualController;
@@ -415,6 +416,12 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::get('/', [InformeSubperiodoController::class, 'index']);
             Route::post('escala', [InformeSubperiodoController::class, 'obtenerEscala']);
             Route::post('excel', [InformeSubperiodoController::class, 'generarExcel']);
+        });
+
+        Route::group(['prefix' => 'informe-anual'], function () {
+            Route::get('/', [InformeAnualController::class, 'index']);
+            Route::post('escala', [InformeAnualController::class, 'obtenerEscala']);
+            Route::post('excel', [InformeAnualController::class, 'generarExcel']);
         });
     });
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {
