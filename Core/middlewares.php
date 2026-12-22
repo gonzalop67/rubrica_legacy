@@ -74,11 +74,16 @@ $permissionMiddleware = function () use ($denegarAcceso) {
         $denegarAcceso('No se ha identificado un perfil activo en la sesión.');
     }
 
-    $requestUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-    $basePath   = rtrim(str_replace(['\\', '/public'], ['/', ''], dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+        $requestUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
-    if ($basePath !== '' && str_starts_with($requestUri, $basePath)) {
+    // 1. Limpiar el prefijo del proyecto (/rubrica o /rubrica/public) de forma segura
+    $basePath = rtrim(str_replace(['\\', '/public'], ['/', ''], dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+
+    if ($basePath !== '' && $basePath !== '/' && str_starts_with($requestUri, $basePath)) {
         $requestUri = substr($requestUri, strlen($basePath));
+    } elseif (str_starts_with($requestUri, '/rubrica')) {
+        // Respaldo por si SCRIPT_NAME no incluye la subcarpeta en el servidor
+        $requestUri = substr($requestUri, strlen('/rubrica'));
     }
 
     $rutaLimpia = trim($requestUri, '/');

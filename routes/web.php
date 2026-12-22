@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\LoginController;
+use App\Controllers\Reportes\InformeParcialController;
 use App\Controllers\Reportes\ReporteAnualController;
 use App\Controllers\Reportes\ReporteAsignaturaController;
 use App\Controllers\Reportes\ReporteCuadroFinalController;
@@ -401,9 +402,17 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
     // ---------------------------------------------------------------------
     // D. FUTUROS PERFILES (Ej. Docente, Inspector, Tutor)
     // ---------------------------------------------------------------------
-    // Route::group(['middleware' => [$soloPerfil('Docente')]], function () {
-    //     // Rutas de ingreso de calificaciones...
-    // });
+    Route::group(['middleware' => [$soloPerfil('Docente')]], function () {
+        Route::group(['prefix' => 'informe-parciales'], function () {
+            Route::get('/', [InformeParcialController::class, 'index']);
+            Route::post('aportes', [InformeParcialController::class, 'listarAportes']);
+            Route::post('escala', [InformeParcialController::class, 'obtenerEscala']);
+            Route::post('excel', [InformeParcialController::class, 'generarExcel']);
+        });
+    });
+    // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {
+    //     // ...rutas...
+    // });    
 });
 
 // Ejecutar el despachador (si ninguna ruta coincide, pasará automáticamente a /legacy)
