@@ -307,4 +307,112 @@ class InformeParcialModel extends Model
             'total_estudiantes' => $totalEstudiantes,
         ];
     }
+
+    public function obtenerDetalleCalificacionesEstudiantes(int $idAporteEvaluacion, int $idParalelo, int $idAsignatura, int $idPeriodoLectivo): array
+    {
+        // 1. Escalas de calificación para obtener la equivalencia cualitativa
+        $escalas = $this->query(
+            "SELECT ec_cuantitativa, ec_cualitativa, ec_nota_minima, ec_nota_maxima 
+               FROM sw_escala_calificaciones 
+              WHERE id_periodo_lectivo = ? 
+              ORDER BY ec_orden ASC",
+            [$idPeriodoLectivo],
+            'i'
+        )->get();
+
+        // 2. Rúbricas (insumos) del aporte
+        $rubricas = $this->query(
+            "SELECT r.id_rubrica_evaluacion, 
+                    r.ru_nombre, 
+                    r.ru_abreviatura 
+               FROM sw_rubrica_evaluacion r
+              INNER JOIN sw_asignatura a ON r.id_tipo_asignatura = a.id_tipo_asignatura
+              WHERE a.id_asignatura = ? 
+                AND r.id_aporte_evaluacion = ?
+              ORDER BY r.id_rubrica_evaluacion ASC",
+            [$idAsignatura, $idAporteEvaluacion],
+            'ii'
+        )->get();
+
+        $totalRubricas = count($rubricas);
+        if ($totalRubricas === 0) {
+            return [
+                'insumos'     => [],
+                'estudiantes' => [],
+            ];
+        }
+
+        // 3. Estudiantes activos ordenados alfabéticamente
+        $estudiantesRows = $this->query(
+            "SELECT e.id_estudiante, 
+                    e.es_apellidos, 
+                    e.es_nombres 
+               FROM sw_estudiante e
+              INNER JOIN sw_estudiante_periodo_lectivo ep ON e.id_estudiante = ep.id_estudiante
+              WHERE ep.id_paralelo = ? 
+                AND ep.id_periodo_lectivo = ?
+                AND ep.es_retirado = 'N' 
+                AND ep.activo = 1
+              ORDER BY e.es_apellidos ASC, e.es_nombres ASC",
+            [$idParalelo, $idPeriodoLectivo],
+            'ii'
+        )->get();
+
+        // 4. Calificaciones en bloque
+        $califRows = $this->query(
+            "SELECT id_estudiante, id_rubrica_personalizada, re_calificacion 
+               FROM sw_rubrica_estudiante 
+              WHERE id_paralelo = ? 
+                AND id_asignatura = ?",
+            [$idParalelo, $idAsignatura],
+            'ii'
+        )->get();
+
+        $mapaCalif = [];
+        foreach ($califRows as $c) {
+            $mapaCalif[(int) $c['id_estudiante']][(int) $c['id_rubrica_personalizada']] = (float) $c['re_calificacion'];
+        }
+
+        // 5. Armar filas por estudiante
+        $listaEstudiantes = [];
+        foreach ($estudiantesRows as $est) {
+            $idEst        = (int) $est['id_estudiante'];
+            $notasInsumos = [];
+            $suma         = 0.0;
+
+            foreach ($rubricas as $rub) {
+                $idRub          = (int) $rub['id_rubrica_evaluacion'];
+                $nota           = $mapaCalif[$idEst][$idRub] ?? 0.0;
+                $notasInsumos[] = ($nota > 0.0) ? number_format($nota, 2, '.', '') : '-';
+                $suma          += $nota;
+            }
+
+            // Truncar promedio a 2 decimales
+            $promedio = floor(($suma / $totalRubricas) * 100) / 100;
+
+            // Determinar equivalencia cualitativa según la escala
+            $equivalencia = 'Sin calificaciones';
+            if ($promedio > 0.0) {
+                foreach ($escalas as $esc) {
+                    if ($promedio >= (float) $esc['ec_nota_minima'] && $promedio <= (float) $esc['ec_nota_maxima']) {
+                        $equivalencia = $esc['ec_cuantitativa'] . ' - ' . $esc['ec_cualitativa'];
+                        break;
+                    }
+                }
+            }
+
+            $listaEstudiantes[] = [
+                'nombre'       => trim($est['es_apellidos'] . ' ' . $est['es_nombres']),
+                'notas'        => $notasInsumos,
+                'promedio'     => ($promedio > 0.0) ? number_format($promedio, 2, '.', '') : '-',
+                'promedio_num' => $promedio,
+                'equivalencia' => $equivalencia,
+            ];
+        }
+
+        return [
+            'insumos'     => $rubricas,
+            'estudiantes' => $listaEstudiantes,
+        ];
+    }
 }

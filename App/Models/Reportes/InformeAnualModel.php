@@ -227,4 +227,179 @@ class InformeAnualModel extends Model
         $factor = 10 ** $digitos;
         return floor($numero * $factor) / $factor;
     }
+
+    public function obtenerDetalleCalificacionesEstudiantes(int $idParalelo, int $idAsignatura, int $idPeriodoLectivo): array
+    {
+        // 1. Subperíodos configurados para el curso del paralelo
+        $subperiodos = $this->query(
+            "SELECT pe.id_periodo_evaluacion,
+                    pe.pe_nombre,
+                    pe.pe_abreviatura,
+                    pc.pe_ponderacion
+               FROM sw_periodo_evaluacion pe
+              INNER JOIN sw_periodo_evaluacion_curso pc 
+                      ON pe.id_periodo_evaluacion = pc.id_periodo_evaluacion
+                     AND pe.id_periodo_lectivo = pc.id_periodo_lectivo
+              WHERE pe.id_tipo_periodo IN (1, 7, 8)
+                AND pc.id_periodo_lectivo = ?
+                AND pc.id_curso = (SELECT id_curso FROM sw_paralelo WHERE id_paralelo = ? LIMIT 1)
+              ORDER BY pc.pc_orden ASC, pe.id_periodo_evaluacion ASC",
+            [$idPeriodoLectivo, $idParalelo],
+            'ii'
+        )->get();
+
+        if (empty($subperiodos)) {
+            return [
+                'subperiodos' => [],
+                'estudiantes' => [],
+            ];
+        }
+
+        // 2. Estado de cierre del examen supletorio (id_tipo_aporte = 3)
+        $cierreSup = $this->query(
+            "SELECT ac.ap_estado
+               FROM sw_aporte_evaluacion a
+              INNER JOIN sw_periodo_evaluacion p ON p.id_periodo_evaluacion = a.id_periodo_evaluacion
+              INNER JOIN sw_aporte_paralelo_cierre ac ON ac.id_aporte_evaluacion = a.id_aporte_evaluacion
+              WHERE a.id_tipo_aporte = 3
+                AND p.id_periodo_lectivo = ?
+                AND ac.id_paralelo = ?
+              LIMIT 1",
+            [$idPeriodoLectivo, $idParalelo],
+            'ii'
+        )->first();
+        $estadoSupletorio = $cierreSup['ap_estado'] ?? 'C';
+
+        // 3. Estudiantes activos ordenados alfabéticamente
+        $estudiantesRows = $this->query(
+            "SELECT e.id_estudiante,
+                    e.es_apellidos,
+                    e.es_nombres,
+                    ep.es_retirado,
+                    dg.dg_abreviatura
+               FROM sw_estudiante e
+              INNER JOIN sw_estudiante_periodo_lectivo ep ON e.id_estudiante = ep.id_estudiante
+              INNER JOIN sw_def_genero dg ON dg.id_def_genero = e.id_def_genero
+              WHERE ep.id_paralelo = ?
+                AND ep.id_periodo_lectivo = ?
+                AND ep.es_retirado <> 'S'
+                AND ep.activo = 1
+              ORDER BY e.es_apellidos ASC, e.es_nombres ASC",
+            [$idParalelo, $idPeriodoLectivo],
+            'ii'
+        )->get();
+
+        if (empty($estudiantesRows)) {
+            return [
+                'subperiodos' => $subperiodos,
+                'estudiantes' => [],
+            ];
+        }
+
+        // 4. Sentencias preparadas reutilizables
+        $stmtSub = $this->connection->prepare(
+            "SELECT calcular_promedio_sub_periodo(?, ?, ?, ?) AS calificacion"
+        );
+        $stmtSup = $this->connection->prepare(
+            "SELECT calcular_examen_supletorio(?, ?, ?, ?, 2) AS supletorio"
+        );
+
+        if (!$stmtSub || !$stmtSup) {
+            throw new \mysqli_sql_exception('Error en preparación SQL: ' . $this->connection->error, $this->connection->errno);
+        }
+
+        $idPe  = 0;
+        $idEst = 0;
+        $stmtSub->bind_param('iiii', $idPe, $idEst, $idParalelo, $idAsignatura);
+        $stmtSup->bind_param('iiii', $idPeriodoLectivo, $idEst, $idParalelo, $idAsignatura);
+
+        $listaEstudiantes = [];
+
+        foreach ($estudiantesRows as $est) {
+            $idEst          = (int) $est['id_estudiante'];
+            $terminacion    = (($est['dg_abreviatura'] ?? 'M') === 'M') ? 'O' : 'A';
+            $columnas       = [];
+            $sumaPonderados = 0.0;
+
+            foreach ($subperiodos as $sp) {
+                $idPe        = (int) $sp['id_periodo_evaluacion'];
+                $ponderacion = (float) $sp['pe_ponderacion'];
+
+                $stmtSub->execute();
+                $resSub   = $stmtSub->get_result()->fetch_assoc();
+                $promSub  = (float) ($resSub['calificacion'] ?? 0.0);
+
+                $pondSub  = $promSub * $ponderacion;
+                $sumaPonderados += $pondSub;
+
+                $promTrunc = $this->truncar($promSub, 2);
+                $pondTrunc = $this->truncar($pondSub, 3);
+
+                $columnas[] = [
+                    'nota'      => ($promTrunc > 0.0) ? number_format($promTrunc, 2, '.', '') : '-',
+                    'ponderado' => ($pondTrunc > 0.0) ? number_format($pondTrunc, 3, '.', '') : '-',
+                ];
+            }
+
+            $puntajeFinal = $this->truncar($sumaPonderados, 2);
+
+            // Supletorio
+            $stmtSup->execute();
+            $resSup     = $stmtSup->get_result()->fetch_assoc();
+            $supTrunc   = $this->truncar((float) ($resSup['supletorio'] ?? 0.0), 2);
+
+            // Determinar Observación y estado visual
+            $observacion = 'Sin calificaciones';
+            $estadoColor = 'muted'; // muted | success | warning | danger
+
+            if (($est['es_retirado'] ?? 'N') === 'S') {
+                $observacion = 'RETIRAD' . $terminacion;
+                $estadoColor = 'muted';
+            } elseif ($puntajeFinal > 0.0) {
+                if ($puntajeFinal >= 7.0) {
+                    $observacion = 'APRUEBA';
+                    $estadoColor = 'success';
+                } elseif ($puntajeFinal > 4.0) {
+                    if ($supTrunc > 0.0) {
+                        if ($supTrunc >= 7.0) {
+                            $observacion = 'APRUEBA';
+                            $estadoColor = 'success';
+                        } else {
+                            $observacion = 'NO APRUEBA';
+                            $estadoColor = 'danger';
+                        }
+                    } else {
+                        if ($estadoSupletorio === 'A') {
+                            $observacion = 'SUPLETORIO';
+                            $estadoColor = 'warning';
+                        } else {
+                            $observacion = 'NO APRUEBA';
+                            $estadoColor = 'danger';
+                        }
+                    }
+                } else {
+                    $observacion = 'NO APRUEBA';
+                    $estadoColor = 'danger';
+                }
+            }
+
+            $listaEstudiantes[] = [
+                'nombre'        => trim($est['es_apellidos'] . ' ' . $est['es_nombres']),
+                'columnas'      => $columnas,
+                'prom_final'    => ($puntajeFinal > 0.0) ? number_format($puntajeFinal, 2, '.', '') : '-',
+                'prom_final_num' => $puntajeFinal,
+                'supletorio'    => ($supTrunc > 0.0) ? number_format($supTrunc, 2, '.', '') : '-',
+                'observacion'   => $observacion,
+                'estado_color'  => $estadoColor,
+            ];
+        }
+
+        $stmtSub->close();
+        $stmtSup->close();
+
+        return [
+            'subperiodos' => $subperiodos,
+            'estudiantes' => $listaEstudiantes,
+        ];
+    }
 }

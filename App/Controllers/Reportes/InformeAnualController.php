@@ -37,12 +37,15 @@ class InformeAnualController extends Controller
             exit;
         }
 
-        $model = new InformeAnualModel();
-        $datos = $model->calcularEstadisticaEscala($idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $model   = new InformeAnualModel();
+        $datos   = $model->calcularEstadisticaEscala($idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $detalle = $model->obtenerDetalleCalificacionesEstudiantes($idParalelo, $idAsignatura, $idPeriodoLectivo);
 
         echo json_encode([
-            'ok'    => true,
-            'datos' => $datos,
+            'ok'          => true,
+            'datos'       => $datos,
+            'subperiodos' => $detalle['subperiodos'],
+            'estudiantes' => $detalle['estudiantes'],
         ]);
         exit;
     }

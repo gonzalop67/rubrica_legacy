@@ -69,6 +69,10 @@
                             Debe elegir un período de evaluación...
                         </div>
 
+                        <div id="tabla_estudiantes" class="table-responsive" style="margin-top: 20px; display: none;">
+                            <!-- Aquí se renderizará la nómina con sus insumos -->
+                        </div>
+
                         <div id="ver_reporte" style="text-align: center; margin-top: 10px; display: none;">
                             <input id="id_asignatura" name="id_asignatura" type="hidden" />
                             <input id="id_paralelo" name="id_paralelo" type="hidden" />
@@ -104,6 +108,8 @@
                     return;
                 }
 
+                $("#tabla_estudiantes").hide().html("");
+
                 cargarAportesEvaluacion(idPeriodo, baseUrl);
             });
 
@@ -117,6 +123,8 @@
                 } else {
                     $("#escala_calificaciones").html("Debe elegir una asignatura...");
                 }
+
+                $("#tabla_estudiantes").hide().html("");
             });
 
             $("#cboAsignaturas").on("change", function(e) {
@@ -127,6 +135,8 @@
 
         function cargarAportesEvaluacion(idPeriodoEvaluacion, baseUrl) {
             $("#escala_calificaciones").html('<i class="fa fa-spinner fa-spin"></i> Cargando aportes...');
+
+            $("#tabla_estudiantes").hide().html("");
 
             $.post(`${baseUrl}/aportes`, {
                     id_periodo_evaluacion: idPeriodoEvaluacion
@@ -207,6 +217,7 @@
                     );
 
                     graficar(escalas, porcentajes, "escala_calificaciones");
+                    renderizarTablaEstudiantes(res.insumos, res.estudiantes);
                     $("#ver_reporte").show();
                 })
                 .fail(function() {
@@ -253,6 +264,67 @@
             Plotly.newPlot(idDiv, data, layout, {
                 responsive: true
             });
+        }
+
+        function renderizarTablaEstudiantes(insumos, estudiantes) {
+            if (!estudiantes || estudiantes.length === 0 || !insumos || insumos.length === 0) {
+                $("#tabla_estudiantes").hide().html("");
+                return;
+            }
+
+            const mostrarPromedio = insumos.length > 1;
+
+            let html = `
+                <table class="table table-bordered table-striped table-hover fuente9">
+                    <thead>
+                        <tr class="bg-primary">
+                            <th class="text-center" style="width: 45px;">Nro.</th>
+                            <th>Nómina de Estudiantes</th>`;
+
+            insumos.forEach(function(ins) {
+                const titulo = ins.ru_abreviatura || ins.ru_nombre;
+                html += `<th class="text-center" title="${ins.ru_nombre}">${titulo}</th>`;
+            });
+
+            if (mostrarPromedio) {
+                html += `<th class="text-center">Promedio</th>`;
+            }
+
+            html += `
+                            <th class="text-center">Equivalencia Cualitativa</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+            estudiantes.forEach(function(est, idx) {
+                const claseNota = (est.promedio_num > 0 && est.promedio_num < 7) ?
+                    'text-danger text-bold' :
+                    (est.promedio_num === 0 ? 'text-muted' : '');
+
+                html += `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td>${est.nombre}</td>`;
+
+                est.notas.forEach(function(nota) {
+                    const claseInsumo = (nota === '-') ? 'text-muted' : '';
+                    html += `<td class="text-center ${claseInsumo}">${nota}</td>`;
+                });
+
+                if (mostrarPromedio) {
+                    html += `<td class="text-center ${claseNota}">${est.promedio}</td>`;
+                }
+
+                html += `
+                        <td class="text-center ${claseNota}">${est.equivalencia}</td>
+                    </tr>`;
+            });
+
+            html += `
+                    </tbody>
+                </table>`;
+
+            $("#tabla_estudiantes").html(html).show();
         }
     </script>
 @endsection

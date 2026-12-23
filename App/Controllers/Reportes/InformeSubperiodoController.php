@@ -40,12 +40,15 @@ class InformeSubperiodoController extends Controller
             exit;
         }
 
-        $model = new InformeSubperiodoModel();
-        $datos = $model->calcularEstadisticaEscala($idPeriodoEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $model   = new InformeSubperiodoModel();
+        $datos   = $model->calcularEstadisticaEscala($idPeriodoEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $detalle = $model->obtenerDetalleCalificacionesEstudiantes($idPeriodoEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
 
         echo json_encode([
-            'ok'    => true,
-            'datos' => $datos,
+            'ok'          => true,
+            'datos'       => $datos,
+            'aportes'     => $detalle['aportes'],
+            'estudiantes' => $detalle['estudiantes'],
         ]);
         exit;
     }

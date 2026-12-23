@@ -60,6 +60,10 @@
                             Debe elegir un subperíodo de evaluación...
                         </div>
 
+                        <div id="tabla_estudiantes" class="table-responsive" style="margin-top: 20px; display: none;">
+                            <!-- Aquí se renderizará la tabla consolidada del subperíodo -->
+                        </div>
+
                         <div id="ver_reporte" style="text-align: center; margin-top: 10px; display: none;">
                             <input id="id_asignatura" name="id_asignatura" type="hidden" />
                             <input id="id_paralelo" name="id_paralelo" type="hidden" />
@@ -94,6 +98,7 @@
                 }
 
                 $("#escala_calificaciones").html("Debe elegir una asignatura...");
+                $("#tabla_estudiantes").hide().html("");
             });
 
             $("#cboAsignaturas").on("change", function(e) {
@@ -124,6 +129,7 @@
             $("#id_paralelo").val(idParalelo);
             $("#id_periodo_evaluacion").val(idPeriodo);
             $("#ver_reporte").hide();
+            $("#tabla_estudiantes").hide().html("");
             $("#escala_calificaciones")
                 .addClass("text-center text-muted")
                 .css("min-height", "auto")
@@ -156,6 +162,7 @@
                     );
 
                     graficar(escalas, porcentajes, "escala_calificaciones");
+                    renderizarTablaSubperiodo(res.aportes, res.estudiantes);
                     $("#ver_reporte").show();
                 })
                 .fail(function() {
@@ -200,6 +207,73 @@
             Plotly.newPlot(idDiv, data, layout, {
                 responsive: true
             });
+        }
+
+        function renderizarTablaSubperiodo(aportes, estudiantes) {
+            if (!estudiantes || estudiantes.length === 0 || !aportes || aportes.length === 0) {
+                $("#tabla_estudiantes").hide().html("");
+                return;
+            }
+
+            let html = `
+                <table class="table table-bordered table-striped table-hover fuente9">
+                    <thead>
+                        <tr class="bg-primary">
+                            <th rowspan="2" class="text-center" style="vertical-align: middle; width: 45px;">Nro.</th>
+                            <th rowspan="2" style="vertical-align: middle;">Nómina de Estudiantes</th>`;
+
+            aportes.forEach(function(ap) {
+                const titulo = ap.ap_abreviatura || ap.ap_nombre;
+                const porc = Math.round(parseFloat(ap.ap_ponderacion) * 100);
+                html += `<th colspan="2" class="text-center" title="${ap.ap_nombre}">${titulo} (${porc}%)</th>`;
+            });
+
+            html += `
+                            <th rowspan="2" class="text-center" style="vertical-align: middle;">Nota Subperíodo</th>
+                            <th rowspan="2" class="text-center" style="vertical-align: middle;">Equivalencia Cualitativa</th>
+                        </tr>
+                        <tr class="bg-primary">`;
+
+            aportes.forEach(function() {
+                html += `
+                    <th class="text-center">Prom.</th>
+                    <th class="text-center">Pond.</th>`;
+            });
+
+            html += `
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+            estudiantes.forEach(function(est, idx) {
+                const claseFinal = (est.nota_final_num > 0 && est.nota_final_num < 7) ?
+                    'text-danger text-bold' :
+                    (est.nota_final_num === 0 ? 'text-muted' : 'text-bold');
+
+                html += `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td>${est.nombre}</td>`;
+
+                est.columnas.forEach(function(col) {
+                    const claseNota = (col.nota === '-') ? 'text-muted' : '';
+                    const clasePond = (col.ponderado === '-') ? 'text-muted' : '';
+                    html += `
+                        <td class="text-center ${claseNota}">${col.nota}</td>
+                        <td class="text-center ${clasePond}">${col.ponderado}</td>`;
+                });
+
+                html += `
+                        <td class="text-center ${claseFinal}">${est.nota_final}</td>
+                        <td class="text-center ${claseFinal}">${est.equivalencia}</td>
+                    </tr>`;
+            });
+
+            html += `
+                    </tbody>
+                </table>`;
+
+            $("#tabla_estudiantes").html(html).show();
         }
     </script>
 @endsection

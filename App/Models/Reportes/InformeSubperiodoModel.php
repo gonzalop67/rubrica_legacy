@@ -252,4 +252,131 @@ class InformeSubperiodoModel extends Model
         $factor = 10 ** $digitos;
         return floor($numero * $factor) / $factor;
     }
+
+    public function obtenerDetalleCalificacionesEstudiantes(int $idPeriodoEvaluacion, int $idParalelo, int $idAsignatura, int $idPeriodoLectivo): array
+    {
+        // 1. Escalas de calificación para equivalencia cualitativa
+        $escalas = $this->query(
+            "SELECT ec_cuantitativa, ec_cualitativa, ec_nota_minima, ec_nota_maxima 
+               FROM sw_escala_calificaciones 
+              WHERE id_periodo_lectivo = ? 
+              ORDER BY ec_orden ASC",
+            [$idPeriodoLectivo],
+            'i'
+        )->get();
+
+        // 2. Aportes del subperíodo (Parciales/Fases y Examen) con su ponderación
+        $aportes = $this->query(
+            "SELECT a.id_aporte_evaluacion,
+                    a.ap_nombre,
+                    a.ap_abreviatura,
+                    a.id_tipo_aporte,
+                    ta.ta_descripcion,
+                    a.ap_ponderacion
+               FROM sw_aporte_evaluacion a
+              INNER JOIN sw_tipo_aporte ta ON ta.id_tipo_aporte = a.id_tipo_aporte
+              WHERE a.id_periodo_evaluacion = ?
+              ORDER BY a.ap_orden ASC, a.id_aporte_evaluacion ASC",
+            [$idPeriodoEvaluacion],
+            'i'
+        )->get();
+
+        if (empty($aportes)) {
+            return [
+                'aportes'     => [],
+                'estudiantes' => [],
+            ];
+        }
+
+        // 3. Estudiantes activos ordenados alfabéticamente
+        $estudiantesRows = $this->query(
+            "SELECT e.id_estudiante, 
+                    e.es_apellidos, 
+                    e.es_nombres 
+               FROM sw_estudiante e
+              INNER JOIN sw_estudiante_periodo_lectivo ep ON e.id_estudiante = ep.id_estudiante
+              WHERE ep.id_paralelo = ? 
+                AND ep.id_periodo_lectivo = ?
+                AND ep.es_retirado = 'N' 
+                AND ep.activo = 1
+              ORDER BY e.es_apellidos ASC, e.es_nombres ASC",
+            [$idParalelo, $idPeriodoLectivo],
+            'ii'
+        )->get();
+
+        if (empty($estudiantesRows)) {
+            return [
+                'aportes'     => $aportes,
+                'estudiantes' => [],
+            ];
+        }
+
+        // 4. Sentencia preparada reutilizable para calcular el promedio de cada aporte
+        $stmtAporte = $this->connection->prepare(
+            "SELECT calcular_promedio_aporte(?, ?, ?, ?) AS promedio"
+        );
+        if (!$stmtAporte) {
+            throw new \mysqli_sql_exception('Error en preparación SQL: ' . $this->connection->error, $this->connection->errno);
+        }
+
+        $idAporte = 0;
+        $idEst    = 0;
+        $stmtAporte->bind_param('iiii', $idAporte, $idEst, $idParalelo, $idAsignatura);
+
+        $listaEstudiantes = [];
+
+        foreach ($estudiantesRows as $est) {
+            $idEst          = (int) $est['id_estudiante'];
+            $columnas       = [];
+            $sumaPonderados = 0.0;
+
+            foreach ($aportes as $ap) {
+                $idAporte    = (int) $ap['id_aporte_evaluacion'];
+                $ponderacion = (float) $ap['ap_ponderacion'];
+
+                $stmtAporte->execute();
+                $res      = $stmtAporte->get_result()->fetch_assoc();
+                $promedio = (float) ($res['promedio'] ?? 0.0);
+
+                $ponderado = $promedio * $ponderacion;
+                $sumaPonderados += $ponderado;
+
+                // Truncar a 2 decimales el promedio y a 3 decimales el ponderado (igual que en el legado)
+                $promTrunc = $this->truncar($promedio, 2);
+                $pondTrunc = $this->truncar($ponderado, 3);
+
+                $columnas[] = [
+                    'nota'      => ($promTrunc > 0.0) ? number_format($promTrunc, 2, '.', '') : '-',
+                    'ponderado' => ($pondTrunc > 0.0) ? number_format($pondTrunc, 3, '.', '') : '-',
+                ];
+            }
+
+            $notaFinal = $this->truncar($sumaPonderados, 2);
+
+            $equivalencia = 'Sin calificaciones';
+            if ($notaFinal > 0.0) {
+                foreach ($escalas as $esc) {
+                    if ($notaFinal >= (float) $esc['ec_nota_minima'] && $notaFinal <= (float) $esc['ec_nota_maxima']) {
+                        $equivalencia = $esc['ec_cuantitativa'] . ' - ' . $esc['ec_cualitativa'];
+                        break;
+                    }
+                }
+            }
+
+            $listaEstudiantes[] = [
+                'nombre'        => trim($est['es_apellidos'] . ' ' . $est['es_nombres']),
+                'columnas'      => $columnas,
+                'nota_final'    => ($notaFinal > 0.0) ? number_format($notaFinal, 2, '.', '') : '-',
+                'nota_final_num' => $notaFinal,
+                'equivalencia'  => $equivalencia,
+            ];
+        }
+
+        $stmtAporte->close();
+
+        return [
+            'aportes'     => $aportes,
+            'estudiantes' => $listaEstudiantes,
+        ];
+    }
 }

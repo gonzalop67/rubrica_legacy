@@ -61,12 +61,15 @@ class InformeParcialController extends Controller
             exit;
         }
 
-        $model = new InformeParcialModel();
-        $datos = $model->calcularEstadisticaEscala($idAporteEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $model   = new InformeParcialModel();
+        $datos   = $model->calcularEstadisticaEscala($idAporteEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
+        $detalle = $model->obtenerDetalleCalificacionesEstudiantes($idAporteEvaluacion, $idParalelo, $idAsignatura, $idPeriodoLectivo);
 
         echo json_encode([
-            'ok'    => true,
-            'datos' => $datos,
+            'ok'          => true,
+            'datos'       => $datos,
+            'insumos'     => $detalle['insumos'],
+            'estudiantes' => $detalle['estudiantes'],
         ]);
         exit;
     }
