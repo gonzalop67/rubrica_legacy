@@ -25,6 +25,7 @@ use App\Controllers\Admin\TareaController;
 use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
+use App\Controllers\Docente\AsistenciaDocenteController;
 use App\Controllers\LoginController;
 use App\Controllers\Reportes\InformeAnualController;
 use App\Controllers\Reportes\InformeParcialController;
@@ -422,6 +423,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::get('/', [InformeAnualController::class, 'index']);
             Route::post('escala', [InformeAnualController::class, 'obtenerEscala']);
             Route::post('excel', [InformeAnualController::class, 'generarExcel']);
+        });
+
+        Route::group(['prefix' => 'asistencia-docente'], function () {
+            Route::get('/', [AsistenciaDocenteController::class, 'index']);
+            Route::post('asignaturas', [AsistenciaDocenteController::class, 'listarAsignaturasFecha']);
+            Route::post('nomina', [AsistenciaDocenteController::class, 'cargarNomina']);
+            Route::post('guardar', [AsistenciaDocenteController::class, 'guardarIndividual']);
+            Route::post('pdf', [AsistenciaDocenteController::class, 'generarPdf']);
         });
     });
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {

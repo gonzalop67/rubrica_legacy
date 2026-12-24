@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 use App\Controllers\Controller;
 
-use App\Models\Perfil;
+use App\Models\Admin\Perfil;
 use App\Models\Admin\Institucion;
 use App\Models\Admin\Usuario;
 use App\Models\Admin\UsuariosRoles;

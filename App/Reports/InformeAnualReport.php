@@ -84,8 +84,7 @@ class InformeAnualReport
             ->setCellValue('B' . $fLectivo, $cabecera['periodo_lectivo'])
             ->setCellValue('C' . $fArea, $cabecera['area'])
             ->setCellValue('C' . $fProf, $cabecera['docente'])
-            ->setCellValue('C' . $fAsig, $cabecera['asignatura'])
-            ->setCellValue('C' . $filaFirma, $cabecera['docente']);
+            ->setCellValue('C' . $fAsig, $cabecera['asignatura']);
 
         // Descombinar cualquier celda combinada previa en la fila $fProf (ej. E9:F9 o F9:G9)
         foreach ($sheet->getMergeCells() as $mergeRange) {
@@ -145,6 +144,17 @@ class InformeAnualReport
         $lineasTotales  = max(1, $lineasParalelo, $lineasDocente);
 
         $sheet->getRowDimension($fProf)->setRowHeight($lineasTotales * 15);
+
+        // En lugar de insertNewRowBefore, usamos la celda ya combinada y con línea de firma de $filaFirma:
+        // 1. Escribimos el nombre del docente en la fila de firma ($filaFirma)
+        $sheet->setCellValue('C' . $filaFirma, $cabecera['docente']);
+        $sheet->getStyle('C' . $filaFirma)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        // 2. Colocamos "Profesor" justo debajo ($filaFirma + 1), combinando las mismas columnas (C:D) y centrándolo
+        $filaCargo = $filaFirma + 1;
+        $sheet->mergeCells('C' . $filaCargo . ':D' . $filaCargo);
+        $sheet->setCellValue('C' . $filaCargo, 'Profesor');
+        $sheet->getStyle('C' . $filaCargo)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // 3. Nómina de estudiantes con promedio menor a 7 puntos
         $row      = $filaBase;
