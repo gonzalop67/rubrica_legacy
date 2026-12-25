@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Docente\AsistenciaDocenteController;
+use App\Controllers\Docente\HorarioDocenteController;
 use App\Controllers\LoginController;
 use App\Controllers\Reportes\InformeAnualController;
 use App\Controllers\Reportes\InformeParcialController;
@@ -431,6 +432,11 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('nomina', [AsistenciaDocenteController::class, 'cargarNomina']);
             Route::post('guardar', [AsistenciaDocenteController::class, 'guardarIndividual']);
             Route::post('pdf', [AsistenciaDocenteController::class, 'generarPdf']);
+        });
+
+        Route::group(['prefix' => 'horario-docente'], function () {
+            Route::get('/', [HorarioDocenteController::class, 'index']);
+            Route::post('clases', [HorarioDocenteController::class, 'listarHorarioClases']);
         });
     });
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {
