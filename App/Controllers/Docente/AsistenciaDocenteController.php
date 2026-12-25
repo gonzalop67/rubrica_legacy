@@ -10,33 +10,26 @@ class AsistenciaDocenteController extends Controller
 {
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Asistencia de Estudiantes';
-        $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
+        $title = 'Asistencia de Estudiantes';
 
-        $model    = new AsistenciaDocenteModel();
-        $horarios = $model->obtenerHorariosDefinidos($idPeriodoLectivo);
-
-        return $this->view('docente.asistencia.index', compact(
-            'title',
-            'horarios'
-        ));
+        return $this->view('docente.asistencia.index', compact('title'));
     }
 
     public function listarAsignaturasFecha()
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $idUsuario    = (int) ($_SESSION['id_usuario'] ?? 0);
-        $idHorarioDef = (int) ($_POST['id_horario_def'] ?? 0);
-        $diaSemana    = (int) ($_POST['dia_semana'] ?? 0);
+        $idUsuario = (int) ($_SESSION['id_usuario'] ?? 0);
+        $diaSemana = (int) ($_POST['dia_semana'] ?? 0);
+        $fecha     = trim((string) ($_POST['fecha'] ?? ''));
 
-        if ($idUsuario <= 0 || $idHorarioDef <= 0 || $diaSemana <= 0) {
+        if ($idUsuario <= 0 || $diaSemana <= 0 || $fecha === '') {
             echo json_encode([]);
             exit;
         }
 
         $model       = new AsistenciaDocenteModel();
-        $asignaturas = $model->obtenerAsignaturasPorFecha($idUsuario, $idHorarioDef, $diaSemana);
+        $asignaturas = $model->obtenerTodasLasAsignaturasPorFecha($idUsuario, $diaSemana, $fecha);
 
         echo json_encode($asignaturas);
         exit;

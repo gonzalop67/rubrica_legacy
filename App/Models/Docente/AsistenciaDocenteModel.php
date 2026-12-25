@@ -18,31 +18,37 @@ class AsistenciaDocenteModel extends Model
         )->get();
     }
 
-    public function obtenerAsignaturasPorFecha(int $idUsuario, int $idHorarioDef, int $diaSemana): array
+    public function obtenerTodasLasAsignaturasPorFecha(int $idUsuario, int $diaSemana, string $fecha): array
     {
         return $this->query(
-            "SELECT c.id_paralelo, 
+                        "SELECT c.id_horario_def,
+                    hdef.ho_titulo AS horario_titulo,
+                    c.id_paralelo, 
                     c.id_asignatura, 
                     c.id_horario_detalle,
                     a.as_nombre,
-                    e.es_nombre, 
+                    e.es_figura, 
                     p.pa_nombre AS paralelo_nombre,
                     cur.cu_nombre AS curso_nombre,
                     hd.nombre AS hora_nombre,
                     hd.hora_inicio,
                     hd.hora_fin
                FROM sw_horario_clases c
-              INNER JOIN sw_asignatura a        ON c.id_asignatura = a.id_asignatura
-              INNER JOIN sw_horario_detalles hd ON c.id_horario_detalle = hd.id_horario_detalle 
+              INNER JOIN sw_horario_def hdef     ON c.id_horario_def = hdef.id_horario_def
+              INNER JOIN sw_periodo_lectivo pl   ON hdef.id_periodo_lectivo = pl.id_periodo_lectivo
+              INNER JOIN sw_asignatura a         ON c.id_asignatura = a.id_asignatura
+              INNER JOIN sw_horario_detalles hd  ON c.id_horario_detalle = hd.id_horario_detalle 
                LEFT JOIN sw_paralelo p           ON c.id_paralelo = p.id_paralelo
                LEFT JOIN sw_curso cur            ON p.id_curso = cur.id_curso
                LEFT JOIN sw_especialidad e       ON e.id_especialidad = cur.id_especialidad 
               WHERE c.id_usuario = ? 
-                AND c.id_horario_def = ? 
+                AND pl.pe_estado = 'A'
                 AND c.dia_semana = ?
-              ORDER BY hd.hora_inicio ASC",
-            [$idUsuario, $idHorarioDef, $diaSemana],
-            'iii'
+                AND ? >= hdef.fecha_inicial
+                AND (hdef.fecha_final IS NULL OR hdef.fecha_final = '0000-00-00' OR ? <= hdef.fecha_final)
+              ORDER BY hd.hora_inicio ASC, hd.hora_fin ASC",
+            [$idUsuario, $diaSemana, $fecha, $fecha],
+            'iiss'
         )->get();
     }
 
