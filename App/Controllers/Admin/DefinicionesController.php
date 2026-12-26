@@ -58,7 +58,8 @@ class DefinicionesController extends Controller
                 pe_nombre AS nombre,
                 pe_fecha_inicio AS fecha_inicio,
                 pe_fecha_fin AS fecha_fin,
-                pe_estado AS estado
+                pe_estado AS estado,
+                pe_insumos_por_asignatura 
             FROM sw_periodo_lectivo 
             WHERE subnivel_id = ? 
             ORDER BY pe_fecha_inicio DESC";
@@ -110,15 +111,16 @@ class DefinicionesController extends Controller
 
         try {
             $datos = [
-                'oferta_educativa_id' => $ofertaId,
-                'subnivel_id'         => $subnivelId,
-                'pe_nombre'           => $nombre,
-                'pe_anio_inicio'      => (int) date('Y', strtotime($fechaInicio)),
-                'pe_anio_fin'         => (int) date('Y', strtotime($fechaFin)),
-                'pe_fecha_inicio'     => $fechaInicio,
-                'pe_fecha_fin'        => $fechaFin,
-                'pe_estado'           => $estado,
-                'id_periodo_estado'   => ($estado === 'A') ? 1 : 2,
+                'oferta_educativa_id'       => $ofertaId,
+                'subnivel_id'               => $subnivelId,
+                'pe_nombre'                 => $nombre,
+                'pe_anio_inicio'            => (int) date('Y', strtotime($fechaInicio)),
+                'pe_anio_fin'               => (int) date('Y', strtotime($fechaFin)),
+                'pe_fecha_inicio'           => $fechaInicio,
+                'pe_fecha_fin'              => $fechaFin,
+                'pe_estado'                 => $estado,
+                'id_periodo_estado'         => ($estado === 'A') ? 1 : 2,
+                'pe_insumos_por_asignatura' => isset($_POST['pe_insumos_por_asignatura']) ? 1 : 0,
             ];
 
             if ($idLectivo > 0) {

@@ -91,6 +91,18 @@
                         <span class="help-block text-danger error-text" id="err_new_id_asignatura"></span>
                     </div>
 
+                    @if(!empty($insumosPorAsignatura))
+                    <div class="form-group">
+                        <label for="new_cantidad_insumos">Cantidad de Insumos a Generar (Parciales) *</label>
+                        <select name="cantidad_insumos" id="new_cantidad_insumos" class="form-control">
+                            <option value="2" selected>2 Insumos (TAR, LEC)</option>
+                            <option value="3">3 Insumos (TAR, LEC, TRA)</option>
+                            <option value="4">4 Insumos (TAR, LEC, TRA, EVA)</option>
+                        </select>
+                        <small class="text-muted">Si la asignatura ya tiene rúbricas creadas en este período, no se duplicarán.</small>
+                    </div>
+                    @endif
+
                     <div class="row">
                         <div class="col-sm-4">
                             <div class="form-group">

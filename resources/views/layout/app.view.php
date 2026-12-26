@@ -26,24 +26,24 @@
 
     <link rel="icon" type="image/x-icon" href="{{ $assetBase }}/public/img/favicon.ico">
 
-    <script src="{{ $assetBase }}/bower_components/jquery/dist/jquery.min.js"></script>
+    <script src="{{ $assetBase }}/public/bower_components/jquery/dist/jquery.min.js"></script>
     <script>
         const base_url = "{{ $assetBase }}";
     </script>
 
-    <link rel="stylesheet" href="{{ $assetBase }}/bower_components/bootstrap/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/assets/template/jquery-ui/jquery-ui.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/bower_components/font-awesome/css/font-awesome.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/bower_components/Ionicons/css/ionicons.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/bower_components/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/assets/template/jquery-ui/jquery-ui.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/bower_components/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/bower_components/Ionicons/css/ionicons.min.css">
 
     <!-- Select2 CSS -->
-    <link rel="stylesheet" href="{{ $assetBase }}/assets/template/select2/select2.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/dist/css/AdminLTE.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/assets/template/select2/select2.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/dist/css/AdminLTE.min.css">
 
-    <link rel="stylesheet" href="{{ $assetBase }}/dist/css/skins/skin-blue.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/assets/datatables/datatables.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/estilos.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/dist/css/skins/skin-blue.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/assets/datatables/datatables.css">
+    <link rel="stylesheet" href="{{ $assetBase }}/public/estilos.css">
 
     <style>
         /* Reduce el espacio vacío entre el contenido y el footer en AdminLTE 2 */
@@ -195,12 +195,12 @@
 
     </div>
 
-    <script src="{{ $assetBase }}/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-    <script src="{{ $assetBase }}/assets/template/jquery-ui/jquery-ui.min.js"></script>
-    <script src="{{ $assetBase }}/dist/js/adminlte.min.js"></script>
-    <script src="{{ $assetBase }}/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
-    <script src="{{ $assetBase }}/assets/datatables/datatables.js"></script>
-    <script src="{{ $assetBase }}/assets/template/select2/select2.min.js"></script>
+    <script src="{{ $assetBase }}/public/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script src="{{ $assetBase }}/public/assets/template/jquery-ui/jquery-ui.min.js"></script>
+    <script src="{{ $assetBase }}/public/dist/js/adminlte.min.js"></script>
+    <script src="{{ $assetBase }}/public/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script src="{{ $assetBase }}/public/assets/datatables/datatables.js"></script>
+    <script src="{{ $assetBase }}/public/assets/template/select2/select2.min.js"></script>
 
     <!-- Persistencia de estado activo del menú lateral AdminLTE 2 -->
     <script>

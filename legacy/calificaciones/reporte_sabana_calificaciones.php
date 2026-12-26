@@ -42,10 +42,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die("Error: Parámetros insuficientes para procesar la sábana de notas.");
     }
 
-    $id_periodo_lectivo = $_SESSION["id_periodo_lectivo"];
+    $id_periodo_lectivo = (int)$_SESSION["id_periodo_lectivo"];
     $id_usuario = $_SESSION['id_usuario'];
 
     $db = new MySQL;
+
+    // Consultar la modalidad de insumos del período lectivo activo (0 = Global / 1 = Por asignatura)
+    $sql_periodo_cfg = "SELECT pe_insumos_por_asignatura 
+                          FROM sw_periodo_lectivo 
+                         WHERE id_periodo_lectivo = {$id_periodo_lectivo} 
+                         LIMIT 1";
+    $res_periodo_cfg = $db->consulta($sql_periodo_cfg);
+    $dat_periodo_cfg = $db->fetch_object($res_periodo_cfg);
+    $insumos_por_asignatura = (isset($dat_periodo_cfg->pe_insumos_por_asignatura) && (int)$dat_periodo_cfg->pe_insumos_por_asignatura === 1);
 
     // ==========================================
     // 1. ARMAR LA ESTRUCTURA DINÁMICA DE PERIODOS
@@ -76,10 +85,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'insumos' => []
             ];
 
+            // Filtro dinámico de insumos según modalidad del periodo lectivo (Parciales vs Exámenes)
+            $filtro_insumo = $insumos_por_asignatura
+                ? (($a->id_tipo_aporte == 1)
+                    ? "AND id_asignatura = {$idAsignatura}"
+                    : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL")
+                : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL";
+
             $sql_rubrica = "SELECT id_rubrica_evaluacion, ru_nombre 
-                          FROM sw_rubrica_evaluacion 
-                         WHERE id_aporte_evaluacion = {$a->id_aporte_evaluacion} 
-                           AND id_tipo_asignatura = 1";
+                              FROM sw_rubrica_evaluacion 
+                             WHERE id_aporte_evaluacion = {$a->id_aporte_evaluacion} 
+                             {$filtro_insumo}
+                          ORDER BY id_rubrica_evaluacion ASC";
             $res_rubrica = $db->consulta($sql_rubrica);
 
             while ($r = $db->fetch_object($res_rubrica)) {
@@ -172,8 +189,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $drawing2->setPath($logoInstitucionPath);
         $drawing2->setHeight(90);
 
-        // CÁLCULO EXACTO DE LA ÚLTIMA COLUMNA:
-        // Columna A (1) + Columna B (1) + Todas las dinámicas + 2 Columnas de Cierre (Promedio Final y Supletorio)
         $indiceUltimaColumna = 2 + $totalColumnasDinamicas + 2;
         $colUltimaLetraReporte = Coordinate::stringFromColumnIndex($indiceUltimaColumna);
 
@@ -181,7 +196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $drawing2->setWorksheet($sheet);
     }
 
-    // ESTILOS BASE (Mapeando tu CSS original)
+    // ESTILOS BASE
     $estiloGlobalCabecera = [
         'font' => ['bold' => true, 'size' => 9, 'name' => 'Arial'],
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
@@ -196,19 +211,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
 
     $estiloNotaReprobada = [
-        'font' => ['bold' => true, 'color' => ['rgb' => 'DD4B39']] // Clase .rojo
+        'font' => ['bold' => true, 'color' => ['rgb' => 'DD4B39']]
     ];
 
     // ==========================================
     // 2.5. DISEÑO DEL ENCABEZADO INSTITUCIONAL (FILAS 1 A 6)
     // ==========================================
-    
-    // Calculamos la última letra del reporte para hacer los merges perfectos
-    // (A + B + Dinámicas + Promedio Final + Supletorio)
     $indiceUltimaColumna = 2 + $totalColumnasDinamicas + 2;
     $colUltimaLetraReporte = Coordinate::stringFromColumnIndex($indiceUltimaColumna);
 
-    // 1. Nombre de la Institución (Fila 2)
     $sheet->setCellValue('C2', strtoupper($nombreInstitucion));
     $sheet->mergeCells('C2:' . Coordinate::stringFromColumnIndex($indiceUltimaColumna - 2) . '2');
     $sheet->getStyle('C2')->applyFromArray([
@@ -216,7 +227,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER]
     ]);
 
-    // 2. Subtítulo del Reporte (Fila 3)
     $sheet->setCellValue('C3', 'REPORTE MATRICIAL DE CALIFICACIONES ANUALES');
     $sheet->mergeCells('C3:' . Coordinate::stringFromColumnIndex($indiceUltimaColumna - 2) . '3');
     $sheet->getStyle('C3')->applyFromArray([
@@ -224,7 +234,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER]
     ]);
 
-    // 3. Periodo Lectivo (Fila 4)
     $sheet->setCellValue('C4', 'AÑO LECTIVO: ' . $nombrePeriodoLectivo);
     $sheet->mergeCells('C4:' . Coordinate::stringFromColumnIndex($indiceUltimaColumna - 2) . '4');
     $sheet->getStyle('C4')->applyFromArray([
@@ -232,15 +241,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER]
     ]);
 
-    // 4. Bloque de Datos Informativos (Fila 5 y 6)
-    // Izquierda: Curso y Paralelo
     $sheet->setCellValue('A5', 'CURSO / PARALELO: ' . strtoupper($nombreParalelo));
     $sheet->getStyle('A5')->getFont()->setBold(true);
 
     $sheet->setCellValue('A6', 'JORNADA: ' . strtoupper($jornada));
     $sheet->getStyle('A6')->getFont()->setBold(true);
 
-    // Derecha: Asignatura y Tipo de Educación (Alineado a la derecha antes del logo)
     $colInformativaDerecha = Coordinate::stringFromColumnIndex($indiceUltimaColumna - 3);
     
     $sheet->setCellValue($colInformativaDerecha . '5', 'ASIGNATURA: ' . strtoupper($nombreAsignatura));
@@ -257,7 +263,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT]
     ]);
 
-    // Ajustar alto de las filas del encabezado para que respiren los textos y logos
     $sheet->getRowDimension('1')->setRowHeight(25);
     $sheet->getRowDimension('2')->setRowHeight(25);
     $sheet->getRowDimension('3')->setRowHeight(18);
@@ -268,19 +273,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ==============================================
     // 3. CONSTRUCCIÓN DE CABECERAS TRIPLES DINÁMICAS
     // ==============================================
-    $filaInicioCabecera = 7; // Las 6 primeras filas quedan libres. Cabecera ocupa: 7, 8 y 9.
+    $filaInicioCabecera = 7;
 
-    // Ajustar "Nro." y "Nómina" para que abarquen exactamente las 3 filas de la cabecera (7, 8 y 9)
     $sheet->setCellValue('A' . $filaInicioCabecera, 'Nro.')->mergeCells('A' . $filaInicioCabecera . ':A' . ($filaInicioCabecera + 2));
     $sheet->setCellValue('B' . $filaInicioCabecera, 'Nómina')->mergeCells('B' . $filaInicioCabecera . ':B' . ($filaInicioCabecera + 2));
 
-    $columnaActualNum = 3; // Empezamos en la columna C (Índice 3)
+    $columnaActualNum = 3;
 
     foreach ($estructura as $p) {
         $colInicioBimestre = $columnaActualNum;
         $colFinBimestre = $colInicioBimestre + $p['total_columnas'] - 1;
 
-        // FILA 1 de Cabecera: Nombre del Periodo (Fila 7)
         $sheet->setCellValue(Coordinate::stringFromColumnIndex($colInicioBimestre) . $filaInicioCabecera, strtoupper($p['nombre']));
         $sheet->mergeCells(
             Coordinate::stringFromColumnIndex($colInicioBimestre) . $filaInicioCabecera . ':' .
@@ -293,14 +296,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($a['tipo'] == 1) $colspan_aporte++;
             $colFinAporte = $colInicioAporte + $colspan_aporte - 1;
 
-            // FILA 2 de Cabecera: Nombre del Aporte (Fila 8)
             $sheet->setCellValue(Coordinate::stringFromColumnIndex($colInicioAporte) . ($filaInicioCabecera + 1), strtoupper($a['nombre']));
             $sheet->mergeCells(
                 Coordinate::stringFromColumnIndex($colInicioAporte) . ($filaInicioCabecera + 1) . ':' .
                     Coordinate::stringFromColumnIndex($colFinAporte) . ($filaInicioCabecera + 1)
             );
 
-            // FILA 3 de Cabecera: Insumos (Fila 9) - Van sueltos, sin merge vertical
             foreach ($a['insumos'] as $insumo) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($columnaActualNum) . ($filaInicioCabecera + 2), strtoupper($insumo['nombre']));
                 $columnaActualNum++;
@@ -312,14 +313,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Columna final del Periodo: PROMEDIO BIMESTRAL (Ocupa Fila 8 y 9 para alinearse perfectamente abajo)
         $columnaPromedio = Coordinate::stringFromColumnIndex($columnaActualNum);
         $sheet->setCellValue($columnaPromedio . ($filaInicioCabecera + 1), 'PROMEDIO');
         $sheet->mergeCells($columnaPromedio . ($filaInicioCabecera + 1) . ':' . $columnaPromedio . ($filaInicioCabecera + 2));
         $columnaActualNum++;
     }
 
-    // Columnas de Cierre Finales (Merge vertical completo desde Fila 7 a la 9)
     $colPromedioFinalLetter = Coordinate::stringFromColumnIndex($columnaActualNum);
     $sheet->setCellValue($colPromedioFinalLetter . $filaInicioCabecera, 'PROMEDIO FINAL');
     $sheet->mergeCells($colPromedioFinalLetter . $filaInicioCabecera . ':' . $colPromedioFinalLetter . ($filaInicioCabecera + 2));
@@ -329,34 +328,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sheet->setCellValue($colSupletorioLetter . $filaInicioCabecera, 'SUPLETORIO');
     $sheet->mergeCells($colSupletorioLetter . $filaInicioCabecera . ':' . $colSupletorioLetter . ($filaInicioCabecera + 2));
 
-    // Aplicar estilos a toda la cabecera calculada (Filas 7 a 9)
     $ultimaColumnaLetra = $colSupletorioLetter;
     $sheet->getStyle('A' . $filaInicioCabecera . ':' . $ultimaColumnaLetra . ($filaInicioCabecera + 2))->applyFromArray($estiloGlobalCabecera);
 
     // ==========================================
     // 4. PROCESAMIENTO MATRICIAL DE LAS CALIFICACIONES
     // ==========================================
-    // CORRECCIÓN: Como la cabecera ahora solo ocupa las filas 7, 8 y 9, los datos arrancan exactamente en la fila 10 (7 + 3)
     $filaExcelActual = $filaInicioCabecera + 3;
     $contador_nro = 1;
 
-    // Estilos de alerta para el promedio final...
     $estiloAprobado = [
         'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4CAF50']] // Verde
+        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4CAF50']]
     ];
     $estiloSupletorio = [
         'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FF9800']] // Naranja
+        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FF9800']]
     ];
     $estiloReprobadoFinal = [
         'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DD4B39']] // Rojo
+        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DD4B39']]
     ];
 
     while ($estudiante = $db->fetch_object($res_estudiantes)) {
         $id_est_actual = $estudiante->id_estudiante;
-        $columnaDataNum = 3; // El cursor de celdas numéricas vuelve a la columna C por estudiante
+        $columnaDataNum = 3;
 
         $sheet->setCellValue('A' . $filaExcelActual, $contador_nro++);
         $sheet->setCellValue('B' . $filaExcelActual, $estudiante->nombre_completo);
@@ -413,13 +409,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $columnaDataNum++;
                 }
 
-                // Sincronización del factor de ponderación exacto de tu reporte
                 $factor_ponderacion = ($a['ponderacion'] > 1) ? ($a['ponderacion'] / 100) : $a['ponderacion'];
                 $promedio_ponderado_bimestre += ($promedio_aporte * $factor_ponderacion);
                 $suma_ponderaciones_efectivas += $factor_ponderacion;
             }
 
-            // Promedio final del periodo (Quimestre o Trimestre) ajustado con ponderaciones efectivas
             $promedio_periodo = 0;
             if ($suma_ponderaciones_efectivas > 0) {
                 $promedio_periodo = truncarDosDecimales($promedio_ponderado_bimestre / $suma_ponderaciones_efectivas);
@@ -437,7 +431,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $columnaDataNum++;
         }
 
-        // CORRECCIÓN: Asignación dinámica basada en la posición real del cursor de columnas ($columnaDataNum)
         // Promedio Final General Anual
         $promedio_final = 0;
         if ($total_periodos_contados > 0) {
@@ -445,10 +438,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $promedio_final_texto = ($promedio_final == 0) ? "-" : number_format($promedio_final, 2);
-        $celdaFinal = Coordinate::stringFromColumnIndex($columnaDataNum) . $filaExcelActual; // CORRECCIÓN: Usa $columnaDataNum
+        $celdaFinal = Coordinate::stringFromColumnIndex($columnaDataNum) . $filaExcelActual;
         $sheet->setCellValue($celdaFinal, $promedio_final_texto);
 
-        // Aplicación estricta de las alertas de color en base al reglamento de rangos
         $estiloCeldaFinalActual = $sheet->getStyle($celdaFinal);
         if ($promedio_final >= 0 && $promedio_final <= 4) {
             $estiloCeldaFinalActual->applyFromArray($estiloReprobadoFinal);
@@ -458,7 +450,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $estiloCeldaFinalActual->applyFromArray($estiloAprobado);
         }
 
-        $columnaDataNum++; // Desplazar cursor para el supletorio
+        $columnaDataNum++;
 
         // Ejecución de la función almacenada SQL para obtener el examen supletorio real
         $qry = "SELECT calcular_examen_supletorio($id_periodo_lectivo, $id_est_actual, $idParalelo, $idAsignatura, 2) AS supletorio";
@@ -467,7 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $supletorio_val = $calificacion["supletorio"];
 
         $supletorio_texto = ($supletorio_val == 0) ? "" : number_format((float)$supletorio_val, 2);
-        $celdaSupletorio = Coordinate::stringFromColumnIndex($columnaDataNum) . $filaExcelActual; // CORRECCIÓN: Usa $columnaDataNum
+        $celdaSupletorio = Coordinate::stringFromColumnIndex($columnaDataNum) . $filaExcelActual;
         $sheet->setCellValue($celdaSupletorio, $supletorio_texto);
         if ((float)$supletorio_val < 7 && $supletorio_val != 0) {
             $sheet->getStyle($celdaSupletorio)->applyFromArray($estiloNotaReprobada);
@@ -481,11 +473,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ==========================================
     $totalFilasInsertadas = $filaExcelActual - 1;
 
-    // Aplicar estilos a la rejilla completa de datos
     $sheet->getStyle('A4:' . $ultimaColumnaLetra . $totalFilasInsertadas)->applyFromArray($estiloCellNormal ?? $estiloCeldaNormal);
     $sheet->getStyle('B4:B' . $totalFilasInsertadas)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
 
-    // CORRECCIÓN: El autoancho ahora itera hasta la última columna real procesada dinámicamente ($columnaDataNum)
     for ($i = 1; $i <= $columnaDataNum; $i++) {
         $letra = Coordinate::stringFromColumnIndex($i);
         $sheet->getColumnDimension($letra)->setAutoSize(true);
@@ -494,29 +484,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ==========================================
     // 6. BLOQUE DE FIRMA DE RESPONSABILIDAD (DOCENTE)
     // ==========================================
-    // Dejamos 4 filas libres después del último estudiante para el espacio de la firma
     $filaFirmaSeparador = $totalFilasInsertadas + 4;
     $filaFirmaTexto = $filaFirmaSeparador + 1;
 
-    // Calculamos el centro aproximado del reporte para ubicar la firma de forma estética
-    // Tomamos como base la columna C o D para que quede alineado hacia la izquierda/centro
     $colFirmaInicio = 'B';
     $colFirmaFin = 'E'; 
 
-    // Línea para firmar
     $sheet->setCellValue($colFirmaInicio . $filaFirmaSeparador, '________________________________________');
     $sheet->mergeCells($colFirmaInicio . $filaFirmaSeparador . ':' . $colFirmaFin . $filaFirmaSeparador);
     $sheet->getStyle($colFirmaInicio . $filaFirmaSeparador)->applyFromArray([
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
     ]);
 
-    // Obtener el nombre del docente
     $sql_docente = "SELECT us_shortname FROM sw_usuario WHERE id_usuario = $id_usuario";
     $res_docente = $db->consulta($sql_docente);
 
     $nombre_docente = $db->fetch_object($res_docente)->us_shortname;
 
-    // Texto de identificación del docente
     $textoDocente = "DOCENTE: " . mb_strtoupper($nombre_docente ?? 'DOCENTE DE LA ASIGNATURA', 'UTF-8'); 
     
     $sheet->setCellValue($colFirmaInicio . $filaFirmaTexto, $textoDocente);
@@ -526,45 +510,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER]
     ]);
 
-    // Asegurar que las filas de la firma no se vean comprimidas
     $sheet->getRowDimension($filaFirmaSeparador)->setRowHeight(20);
     $sheet->getRowDimension($filaFirmaTexto)->setRowHeight(20);
 
-        // ==========================================
+    // ==========================================
     // 7. CONFIGURACIÓN DE IMPRESIÓN Y PÁGINA
     // ==========================================
     $pageSetup = $sheet->getPageSetup();
 
-    // 1. Forzar orientación horizontal (apaisada) - CORREGIDO EL NAMESPACE
     $pageSetup->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
-
-    // 2. Definir tamaño de papel estándar - CORREGIDO EL NAMESPACE
     $pageSetup->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_LETTER);
-
-    // 3. Activar el ajuste manual de escala
     $pageSetup->setFitToPage(true);
-    
-    // 4. Forzar a que ocupe EXACTAMENTE 1 página de ancho
     $pageSetup->setFitToWidth(1);
-    
-    // 5. Dejar el alto en 0 para que use las páginas verticales que necesite según el número de alumnos
     $pageSetup->setFitToHeight(0);
 
-    // 6. Configurar márgenes limpios y estrechos (valores en pulgadas)
     $pageMargins = $sheet->getPageMargins();
     $pageMargins->setTop(0.5);
     $pageMargins->setBottom(0.5);
     $pageMargins->setLeft(0.4);
     $pageMargins->setRight(0.4);
 
-    // Limpiar buffers de salida para evitar interferencias
     if (ob_get_length()) ob_end_clean();
 
-    // Encabezados HTTP oficiales para descarga de Excel XLSX
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment;filename="Reporte_Calificaciones.xlsx"');
     header('Cache-Control: max-age=0');
-    header('Expires: Mon, 26 Jul 1997 05:00:00 GMT'); // Fecha pasada para evitar cache del proxy
+    header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
     header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
     header('Pragma: public');
     $writer = new Xlsx($spreadsheet);

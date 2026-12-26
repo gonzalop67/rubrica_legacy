@@ -58,6 +58,18 @@
                             <option value="T">Terminado / Cerrado</option>
                         </select>
                     </div>
+
+                    <div class="form-group" style="margin-bottom: 0; background-color: #f9f9f9; padding: 10px 12px; border: 1px solid #e3e3e3; border-radius: 4px;">
+                        <div class="checkbox" style="margin: 0;">
+                            <label style="font-weight: 600; color: #333;">
+                                <input type="checkbox" id="lectivo_insumos_por_asignatura" name="pe_insumos_por_asignatura" value="1">
+                                Generar insumos de evaluación independientes por asignatura
+                            </label>
+                        </div>
+                        <small class="text-muted" style="display: block; margin-top: 4px;">
+                            Actívelo únicamente para nuevos períodos donde cada asignatura de la malla tendrá sus propios insumos (ej. TAR, LEC).
+                        </small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>

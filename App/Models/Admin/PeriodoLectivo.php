@@ -22,7 +22,8 @@ class PeriodoLectivo extends Model
         'id_periodo_estado',
         'pe_nota_minima',
         'pe_nota_aprobacion',
-        'quien_inserta_comp_id'
+        'quien_inserta_comp_id',
+        'pe_insumos_por_asignatura'
     ];
 
     // Activa o desactiva el Soft Delete según tus necesidades en la tabla

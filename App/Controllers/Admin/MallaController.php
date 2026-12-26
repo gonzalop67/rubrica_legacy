@@ -23,6 +23,14 @@ class MallaController extends Controller
         $title = "Malla Curricular";
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
+        // Verificar si el período lectivo actual trabaja con insumos propios por asignatura
+        $periodo = $this->mallaModel->query(
+            "SELECT pe_insumos_por_asignatura FROM sw_periodo_lectivo WHERE id_periodo_lectivo = ?",
+            [$idPeriodoLectivo],
+            'i'
+        )->first();
+        $insumosPorAsignatura = (int) ($periodo['pe_insumos_por_asignatura'] ?? 0) === 1;
+
         // Cargar los cursos asociados al periodo lectivo actual para el <select>
         $cursos = $this->mallaModel->query(
             "SELECT DISTINCT c.id_curso, c.cu_nombre, e.es_figura
@@ -35,7 +43,7 @@ class MallaController extends Controller
             'i'
         )->get();
 
-        return $this->view('admin.mallas.index', compact('title', 'cursos'));
+        return $this->view('admin.mallas.index', compact('title', 'cursos', 'insumosPorAsignatura'));
     }
 
     /**
@@ -104,14 +112,15 @@ class MallaController extends Controller
     }
 
     /**
-     * Almacena un nuevo ítem en la malla curricular.
+     * Almacena un nuevo ítem en la malla curricular y genera automáticamente los insumos base.
      */
     public function store()
     {
         header('Content-Type: application/json');
 
         $input = $_POST ?? [];
-        $input['id_periodo_lectivo'] = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
+        $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
+        $input['id_periodo_lectivo'] = $idPeriodoLectivo;
 
         if (!$this->mallaModel->validate($input)) {
             return json_encode([
@@ -120,15 +129,17 @@ class MallaController extends Controller
             ]);
         }
 
-        $presenciales = (int) $input['ma_horas_presenciales'];
-        $autonomas    = (int) $input['ma_horas_autonomas'];
-        $tutorias     = (int) $input['ma_horas_tutorias'];
+        $idAsignatura    = (int) $input['id_asignatura'];
+        $cantidadInsumos = (int) ($input['cantidad_insumos'] ?? 2);
+        $presenciales    = (int) $input['ma_horas_presenciales'];
+        $autonomas       = (int) $input['ma_horas_autonomas'];
+        $tutorias        = (int) $input['ma_horas_tutorias'];
 
         $datos = [
-            'id_periodo_lectivo'    => $input['id_periodo_lectivo'],
+            'id_periodo_lectivo'    => $idPeriodoLectivo,
             'id_curso'              => (int) $input['id_curso'],
             'id_paralelo'           => 0, // 0 porque la malla es a nivel de curso/especialidad
-            'id_asignatura'         => (int) $input['id_asignatura'],
+            'id_asignatura'         => $idAsignatura,
             'ma_horas_presenciales' => $presenciales,
             'ma_horas_autonomas'    => $autonomas,
             'ma_horas_tutorias'     => $tutorias,
@@ -137,12 +148,23 @@ class MallaController extends Controller
 
         try {
             $this->mallaModel->beginTransaction();
+
+            // 1. Insertar el ítem en sw_malla_curricular
             $this->mallaModel->create($datos);
+
+            // 2. Generar insumos base en sw_rubrica_evaluacion según la configuración del periodo lectivo
+            $insumosCreados = $this->mallaModel->generarInsumosAlCrearMalla($idPeriodoLectivo, $idAsignatura, $cantidadInsumos);
+
             $this->mallaModel->commit();
+
+            $mensaje = 'Ítem agregado a la malla curricular con éxito.';
+            if ($insumosCreados > 0) {
+                $mensaje .= " Además, se generaron {$insumosCreados} insumos base en los aportes parciales del periodo.";
+            }
 
             return json_encode([
                 'ok' => true,
-                'mensaje' => 'Ítem agregado a la malla curricular con éxito.'
+                'mensaje' => $mensaje
             ]);
         } catch (\Throwable $e) {
             $this->mallaModel->rollBack();
