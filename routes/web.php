@@ -26,6 +26,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Docente\AsistenciaDocenteController;
+use App\Controllers\Docente\DocenteInsumosController;
 use App\Controllers\Docente\HorarioDocenteController;
 use App\Controllers\LoginController;
 use App\Controllers\Reportes\InformeAnualController;
@@ -437,6 +438,16 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::group(['prefix' => 'horario-docente'], function () {
             Route::get('/', [HorarioDocenteController::class, 'index']);
             Route::post('clases', [HorarioDocenteController::class, 'listarHorarioClases']);
+        });
+
+        Route::group(['prefix' => 'mis-insumos'], function () {
+            Route::get('/', [DocenteInsumosController::class, 'index']);
+            Route::post('listar', [DocenteInsumosController::class, 'listar']);
+            Route::post('/', [DocenteInsumosController::class, 'store']);
+            Route::get(':id/edit', [DocenteInsumosController::class, 'show']);
+            Route::post(':id/update', [DocenteInsumosController::class, 'update']);
+            Route::post(':id/delete', [DocenteInsumosController::class, 'destroy']);
+            Route::post('clonar', [DocenteInsumosController::class, 'clonar']);
         });
     });
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {

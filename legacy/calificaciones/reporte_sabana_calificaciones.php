@@ -3,7 +3,8 @@
 
 session_start();
 
-require_once "../vendor/autoload.php";
+require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+
 require_once "../scripts/clases/class.mysql.php";
 require_once '../scripts/clases/class.institucion.php';
 require_once '../scripts/clases/class.periodos_lectivos.php';
@@ -88,9 +89,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Filtro dinámico de insumos según modalidad del periodo lectivo (Parciales vs Exámenes)
             $filtro_insumo = $insumos_por_asignatura
                 ? (($a->id_tipo_aporte == 1)
-                    ? "AND id_asignatura = {$idAsignatura}"
-                    : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL")
-                : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL";
+                    ? "AND id_paralelo = {$idParalelo} AND id_asignatura = {$idAsignatura}"
+                    : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL AND id_paralelo IS NULL")
+                : "AND id_tipo_asignatura = 1 AND id_asignatura IS NULL AND id_paralelo IS NULL";
 
             $sql_rubrica = "SELECT id_rubrica_evaluacion, ru_nombre 
                               FROM sw_rubrica_evaluacion 
@@ -143,16 +144,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $paralelo = new paralelos();
     $id_curso = $paralelo->obtenerIdCurso($idParalelo);
     $nombreParalelo = $paralelo->obtenerNombreParalelo($idParalelo);
-    
+
     // Obtener el nombre de la oferta educativa
     $sql_oferta_educativa = "SELECT oe.nombre FROM sw_ofertas_educativas oe, sw_periodo_lectivo pl 
     WHERE oe.id = pl.oferta_educativa_id AND id_periodo_lectivo = $id_periodo_lectivo";
-    
+
     $res_oferta_educativa = $db->consulta($sql_oferta_educativa);
 
     if ($db->num_rows($res_oferta_educativa) == 0) {
         die("No existe una oferta educativa asociada.");
-    } 
+    }
 
     $oferta_educativa = $db->fetch_object($res_oferta_educativa)->nombre;
 
@@ -166,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sheet->setTitle('Calificaciones');
 
     // Colocación del Logo del Gobierno
-    $logoPath = __DIR__ . '/logo-presidencia-noboa.jpg';
+    $logoPath = dirname(__DIR__, 2) . '/public/img/logo-presidencia-noboa.jpg';
     if (file_exists($logoPath)) {
         $drawing = new Drawing();
         $drawing->setName('Logo del Gobierno');
@@ -181,7 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $consulta = $db->consulta($queryString);
     $registro = $db->fetch_object($consulta);
     $in_logo = $registro->in_logo;
-    $logoInstitucionPath = dirname(__DIR__) . '/public/uploads/' . $in_logo;
+    $logoInstitucionPath = dirname(__DIR__, 2) . '/public/uploads/' . $in_logo;
 
     if (file_exists($logoInstitucionPath)) {
         $drawing2 = new Drawing();
@@ -248,7 +249,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sheet->getStyle('A6')->getFont()->setBold(true);
 
     $colInformativaDerecha = Coordinate::stringFromColumnIndex($indiceUltimaColumna - 3);
-    
+
     $sheet->setCellValue($colInformativaDerecha . '5', 'ASIGNATURA: ' . strtoupper($nombreAsignatura));
     $sheet->mergeCells($colInformativaDerecha . '5:' . $colUltimaLetraReporte . '5');
     $sheet->getStyle($colInformativaDerecha . '5')->applyFromArray([
@@ -488,7 +489,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $filaFirmaTexto = $filaFirmaSeparador + 1;
 
     $colFirmaInicio = 'B';
-    $colFirmaFin = 'E'; 
+    $colFirmaFin = 'E';
 
     $sheet->setCellValue($colFirmaInicio . $filaFirmaSeparador, '________________________________________');
     $sheet->mergeCells($colFirmaInicio . $filaFirmaSeparador . ':' . $colFirmaFin . $filaFirmaSeparador);
@@ -501,8 +502,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $nombre_docente = $db->fetch_object($res_docente)->us_shortname;
 
-    $textoDocente = "DOCENTE: " . mb_strtoupper($nombre_docente ?? 'DOCENTE DE LA ASIGNATURA', 'UTF-8'); 
-    
+    $textoDocente = "DOCENTE: " . mb_strtoupper($nombre_docente ?? 'DOCENTE DE LA ASIGNATURA', 'UTF-8');
+
     $sheet->setCellValue($colFirmaInicio . $filaFirmaTexto, $textoDocente);
     $sheet->mergeCells($colFirmaInicio . $filaFirmaTexto . ':' . $colFirmaFin . $filaFirmaTexto);
     $sheet->getStyle($colFirmaInicio . $filaFirmaTexto)->applyFromArray([

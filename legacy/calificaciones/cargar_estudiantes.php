@@ -225,9 +225,25 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
         </thead>
         <tbody>
             <?php
+            $escala_ecuador = [
+                'A+' => ['color' => '#2b542c'],
+                'A-' => ['color' => '#3c763d'],
+                'B+' => ['color' => '#245269'],
+                'B-' => ['color' => '#31708f'],
+                'C+' => ['color' => '#66512c'],
+                'C-' => ['color' => '#8a6d3b'],
+                'D+' => ['color' => '#a94442'],
+                'D-' => ['color' => '#ce8483'],
+                'E+' => ['color' => '#d9534f'],
+                'E-' => ['color' => '#dd4b39'],
+                'S/N' => ['color' => '#cccccc']
+            ];
+
             $contador_nro = 1;
             while ($estudiante = $db->fetch_object($res_estudiantes)):
                 $id_est_actual = $estudiante->id_estudiante;
+                $suma_periodos_num = 0;
+                $cant_periodos_num = 0;
             ?>
                 <tr class="row-alumno-sabana">
                     <td style="font-weight: bold; background-color: #f9f9f9; vertical-align: middle;"><?php echo $contador_nro++; ?></td>
@@ -239,6 +255,9 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
 
                     <?php
                     foreach ($estructura as $p):
+                        $suma_ponderada_periodo = 0;
+                        $suma_factor_periodo = 0;
+
                         foreach ($p['aportes'] as $a):
                             $estado_aporte = isset($a['estado']) ? strtoupper(trim($a['estado'])) : 'A';
                             $esta_cerrado  = ($estado_aporte === 'C');
@@ -247,23 +266,21 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                             $fondo_bloqueado = $esta_cerrado ? 'background-color: #eeeeee; cursor: not-allowed; color: #777 !important;' : 'background: transparent;';
                             $total_insumos = count($a['insumos']);
 
+                            $suma_insumos_num = 0;
+                            $cant_insumos_num = 0;
+                            $factor = ($a['ponderacion'] > 1) ? ($a['ponderacion'] / 100) : $a['ponderacion'];
+
                             foreach ($a['insumos'] as $insumo):
                                 $id_rub = $insumo['id'];
                                 $nota_letra = isset($cache_notas[$id_est_actual][$id_rub]) ? trim($cache_notas[$id_est_actual][$id_rub]) : "-";
 
-                                $escala_ecuador = [
-                                    'A+' => ['color' => '#2b542c'],
-                                    'A-' => ['color' => '#3c763d'],
-                                    'B+' => ['color' => '#245269'],
-                                    'B-' => ['color' => '#31708f'],
-                                    'C+' => ['color' => '#66512c'],
-                                    'C-' => ['color' => '#8a6d3b'],
-                                    'D+' => ['color' => '#a94442'],
-                                    'D-' => ['color' => '#ce8483'],
-                                    'E+' => ['color' => '#d9534f'],
-                                    'E-' => ['color' => '#dd4b39'],
-                                    'S/N' => ['color' => '#cccccc']
-                                ];
+                                // Convertir letra a número si es válida
+                                $valor_num = letraANumeroCualitativo($nota_letra);
+                                if ($valor_num !== null) {
+                                    $suma_insumos_num += $valor_num;
+                                    $cant_insumos_num++;
+                                }
+
                                 $color_letra_actual = isset($escala_ecuador[$nota_letra]) ? $escala_ecuador[$nota_letra]['color'] : '#333';
 
                                 echo "<td style='padding: 0; vertical-align: middle; min-width: 65px; " . ($esta_cerrado ? "background-color: #eeeeee;" : "") . "'>";
@@ -273,6 +290,8 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                                     data-rubrica="<?php echo $id_rub; ?>"
                                     data-aporte="<?php echo $a['id']; ?>"
                                     data-periodo="<?php echo $p['id']; ?>"
+                                    data-tipo-aporte="<?php echo $a['tipo']; ?>"
+                                    data-ponderacion="<?php echo $factor; ?>"
                                     <?php echo $input_disabled; ?>
                                     style="width: 100%; height: 34px; border: none; padding: 2px; outline: none; <?php echo $fondo_bloqueado; ?> font-weight: bold; color: <?php echo $color_letra_actual; ?>; text-align-last: center;">
                                     <option value="-">-</option>
@@ -301,17 +320,44 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                                 echo "</td>";
                             endforeach;
 
+                            // 1. PROMEDIO DEL PARCIAL (APORTE)
+                            $prom_aporte_num = ($cant_insumos_num > 0) ? truncarDosDecimales($suma_insumos_num / $cant_insumos_num) : 0;
+                            $letra_prom_aporte = numeroALetraCualitativo($prom_aporte_num);
+                            $color_prom_aporte = $escala_ecuador[$letra_prom_aporte]['color'] ?? '#777';
+
                             if ($a['tipo'] == 1 && $total_insumos > 1):
-                                echo "<td class='promedio-aporte-dinamico text-muted' style='vertical-align: middle; background-color:#f5f5f5;'><b>-</b></td>";
+                                echo "<td class='promedio-aporte-dinamico' data-estudiante='{$id_est_actual}' data-aporte='{$a['id']}' data-periodo='{$p['id']}' style='vertical-align: middle; background-color:#f5f5f5; font-weight: bold; color: {$color_prom_aporte};'><b>{$letra_prom_aporte}</b></td>";
                             endif;
+
+                            if ($prom_aporte_num > 0) {
+                                $suma_ponderada_periodo += ($prom_aporte_num * $factor);
+                                $suma_factor_periodo += $factor;
+                            }
 
                         endforeach;
 
-                        echo "<td class='promedio-periodo-dinamico text-muted' style='vertical-align: middle; background-color:#f5f5f5;'><b>-</b></td>";
-                    endforeach; 
+                        // 2. PROMEDIO DEL TRIMESTRE (PERÍODO)
+                        $prom_periodo_num = ($suma_factor_periodo > 0) ? truncarDosDecimales($suma_ponderada_periodo / $suma_factor_periodo) : 0;
+                        $letra_prom_periodo = numeroALetraCualitativo($prom_periodo_num);
+                        $color_prom_periodo = $escala_ecuador[$letra_prom_periodo]['color'] ?? '#777';
+
+                        echo "<td class='promedio-periodo-dinamico' data-estudiante='{$id_est_actual}' data-periodo='{$p['id']}' style='vertical-align: middle; background-color:#f5f5f5; font-weight: bold; color: {$color_prom_periodo};'><b>{$letra_prom_periodo}</b></td>";
+
+                        if ($prom_periodo_num > 0) {
+                            $suma_periodos_num += $prom_periodo_num;
+                            $cant_periodos_num++;
+                        }
+                    endforeach;
+
+                    // 3. EVALUACIÓN FINAL ANUAL
+                    $prom_final_num = ($cant_periodos_num > 0) ? truncarDosDecimales($suma_periodos_num / $cant_periodos_num) : 0;
+                    $letra_prom_final = numeroALetraCualitativo($prom_final_num);
+                    $color_prom_final = $escala_ecuador[$letra_prom_final]['color'] ?? '#777';
                     ?>
 
-                    <td style='vertical-align: middle; font-weight: bold; background-color: #f5f5f5; color:#777;'>-</td>
+                    <td class='promedio-final-dinamico' data-estudiante='<?php echo $id_est_actual; ?>' style='vertical-align: middle; font-weight: bold; background-color: #f5f5f5; color: <?php echo $color_prom_final; ?>;'>
+                        <b><?php echo $letra_prom_final; ?></b>
+                    </td>
                 </tr>
             <?php endwhile; ?>
         </tbody>
@@ -327,10 +373,10 @@ function armarEstructuraCuantitativa($db, $id_periodo_lectivo, $id_paralelo, $id
 
     $todosLosAportesCerradosAnual = true;
 
-    // Filtro dinámico según si el periodo maneja insumos propios por asignatura o globales
+    // Filtro dinámico según si el periodo maneja insumos propios por paralelo/asignatura o globales
     $filtro_rubrica_existe = $insumos_por_asignatura
-        ? "AND (r.id_asignatura = {$id_asignatura} OR (a.id_tipo_aporte != 1 AND r.id_asignatura IS NULL AND r.id_tipo_asignatura = 1))"
-        : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL";
+        ? "AND ((r.id_paralelo = {$id_paralelo} AND r.id_asignatura = {$id_asignatura}) OR (a.id_tipo_aporte != 1 AND r.id_asignatura IS NULL AND r.id_paralelo IS NULL AND r.id_tipo_asignatura = 1))"
+        : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL AND r.id_paralelo IS NULL";
 
     while ($p = $db->fetch_object($res_periodo)) {
         $periodoCerrado = true;
@@ -372,9 +418,9 @@ function armarEstructuraCuantitativa($db, $id_periodo_lectivo, $id_paralelo, $id
             // Filtro de insumos según modalidad (Parciales vs Exámenes)
             $filtro_insumo = $insumos_por_asignatura
                 ? (($a->id_tipo_aporte == 1)
-                    ? "AND r.id_asignatura = {$id_asignatura}"
-                    : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL")
-                : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL";
+                    ? "AND r.id_paralelo = {$id_paralelo} AND r.id_asignatura = {$id_asignatura}"
+                    : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL AND r.id_paralelo IS NULL")
+                : "AND r.id_tipo_asignatura = 1 AND r.id_asignatura IS NULL AND r.id_paralelo IS NULL";
 
             $sql_rubrica = "SELECT r.id_rubrica_evaluacion, r.ru_nombre 
                               FROM sw_rubrica_evaluacion r 
@@ -833,4 +879,38 @@ function truncarDosDecimales($valor)
 
     $comprobacion = $float + 0.000001;
     return floor($comprobacion * 100) / 100;
+}
+
+function letraANumeroCualitativo(string $letra): ?float
+{
+    $mapa = [
+        'A+' => 10.00,
+        'A-' => 9.00,
+        'B+' => 8.50,
+        'B-' => 8.00,
+        'C+' => 7.50,
+        'C-' => 7.00,
+        'D+' => 6.00,
+        'D-' => 5.00,
+        'E+' => 4.00,
+        'E-' => 3.00,
+    ];
+
+    $clave = strtoupper(trim($letra));
+    return $mapa[$clave] ?? null; // Devuelve null si es '-' o 'S/N'
+}
+
+function numeroALetraCualitativo(float $promedio): string
+{
+    if ($promedio <= 0) return '-';
+    if ($promedio >= 9.50) return 'A+';
+    if ($promedio >= 9.00) return 'A-';
+    if ($promedio >= 8.50) return 'B+';
+    if ($promedio >= 8.00) return 'B-';
+    if ($promedio >= 7.50) return 'C+';
+    if ($promedio >= 7.00) return 'C-';
+    if ($promedio >= 6.00) return 'D+';
+    if ($promedio >= 5.00) return 'D-';
+    if ($promedio >= 4.00) return 'E+';
+    return 'E-';
 }

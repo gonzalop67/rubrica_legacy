@@ -1,3 +1,116 @@
+const ESCALA_CUALITATIVA_MAPA = {
+    'A+':  { valor: 10.00, color: '#2b542c' },
+    'A-':  { valor: 9.00,  color: '#3c763d' },
+    'B+':  { valor: 8.50,  color: '#245269' },
+    'B-':  { valor: 8.00,  color: '#31708f' },
+    'C+':  { valor: 7.50,  color: '#66512c' },
+    'C-':  { valor: 7.00,  color: '#8a6d3b' },
+    'D+':  { valor: 6.00,  color: '#a94442' },
+    'D-':  { valor: 5.00,  color: '#ce8483' },
+    'E+':  { valor: 4.00,  color: '#d9534f' },
+    'E-':  { valor: 3.00,  color: '#dd4b39' },
+    'S/N': { valor: null,  color: '#cccccc' },
+    '-':   { valor: null,  color: '#333333' }
+};
+
+function letraANumeroCualitativoJS(letra) {
+    const clave = String(letra || '-').trim().toUpperCase();
+    return ESCALA_CUALITATIVA_MAPA[clave] ? ESCALA_CUALITATIVA_MAPA[clave].valor : null;
+}
+
+function numeroALetraCualitativoJS(promedio) {
+    if (!promedio || promedio <= 0) return '-';
+    if (promedio >= 9.50) return 'A+';
+    if (promedio >= 9.00) return 'A-';
+    if (promedio >= 8.50) return 'B+';
+    if (promedio >= 8.00) return 'B-';
+    if (promedio >= 7.50) return 'C+';
+    if (promedio >= 7.00) return 'C-';
+    if (promedio >= 6.00) return 'D+';
+    if (promedio >= 5.00) return 'D-';
+    if (promedio >= 4.00) return 'E+';
+    return 'E-';
+}
+
+function obtenerColorCualitativoJS(letra) {
+    const clave = String(letra || '-').trim().toUpperCase();
+    return ESCALA_CUALITATIVA_MAPA[clave] ? ESCALA_CUALITATIVA_MAPA[clave].color : '#777777';
+}
+
+function truncarDosDecimalesJS(valor) {
+    const num = parseFloat(valor);
+    if (isNaN(num) || num === 0) return 0;
+    return Number(Math.floor((num + 0.000001) * 100) / 100);
+}
+
+function recalcularFilaCualitativa($fila) {
+    let sumaPeriodos = 0;
+    let cantPeriodos = 0;
+
+    $fila.find('.promedio-periodo-dinamico').each(function () {
+        const $celdaPeriodo = $(this);
+        const idPeriodo = $celdaPeriodo.data('periodo');
+
+        let sumaPonderadaPeriodo = 0;
+        let sumaFactorPeriodo = 0;
+        const aportesProcesados = new Set();
+
+        $fila.find(`select.excel-cell[data-periodo="${idPeriodo}"]`).each(function () {
+            const idAporte = $(this).data('aporte');
+            if (aportesProcesados.has(idAporte)) return;
+            aportesProcesados.add(idAporte);
+
+            const $selectsAporte = $fila.find(`select.excel-cell[data-aporte="${idAporte}"]`);
+            const factor = parseFloat($selectsAporte.first().data('ponderacion')) || 0;
+
+            let sumaInsumos = 0;
+            let cantInsumos = 0;
+
+            $selectsAporte.each(function () {
+                const valNum = letraANumeroCualitativoJS($(this).val());
+                if (valNum !== null) {
+                    sumaInsumos += valNum;
+                    cantInsumos++;
+                }
+            });
+
+            const promAporteNum = cantInsumos > 0 ? truncarDosDecimalesJS(sumaInsumos / cantInsumos) : 0;
+            const letraAporte = numeroALetraCualitativoJS(promAporteNum);
+
+            const $celdaAporte = $fila.find(`.promedio-aporte-dinamico[data-aporte="${idAporte}"]`);
+            if ($celdaAporte.length) {
+                $celdaAporte
+                    .css('color', obtenerColorCualitativoJS(letraAporte))
+                    .html(`<b>${letraAporte}</b>`);
+            }
+
+            if (promAporteNum > 0 && factor > 0) {
+                sumaPonderadaPeriodo += (promAporteNum * factor);
+                sumaFactorPeriodo += factor;
+            }
+        });
+
+        const promPeriodoNum = sumaFactorPeriodo > 0 ? truncarDosDecimalesJS(sumaPonderadaPeriodo / sumaFactorPeriodo) : 0;
+        const letraPeriodo = numeroALetraCualitativoJS(promPeriodoNum);
+
+        $celdaPeriodo
+            .css('color', obtenerColorCualitativoJS(letraPeriodo))
+            .html(`<b>${letraPeriodo}</b>`);
+
+        if (promPeriodoNum > 0) {
+            sumaPeriodos += promPeriodoNum;
+            cantPeriodos++;
+        }
+    });
+
+    const promFinalNum = cantPeriodos > 0 ? truncarDosDecimalesJS(sumaPeriodos / cantPeriodos) : 0;
+    const letraFinal = numeroALetraCualitativoJS(promFinalNum);
+
+    $fila.find('.promedio-final-dinamico')
+        .css('color', obtenerColorCualitativoJS(letraFinal))
+        .html(`<b>${letraFinal}</b>`);
+}
+
 $(document).ready(function () {
 
     // Verificar si la institución permite copiar y pegar
@@ -13,7 +126,6 @@ $(document).ready(function () {
         var idParaleloSeleccionado = $combo.find('option:selected').attr('data-paralelo');
         var tipoAsignaturaSeleccionada = $combo.find('option:selected').attr('data-tipo') || "1";
 
-        // 1. VALIDACIÓN PREVENTIVA: Si no hay selección válida, limpiar la sábana
         if (!idAsignaturaSeleccionada || idAsignaturaSeleccionada.trim() === "" || idAsignaturaSeleccionada === "0") {
             $("#lista_estudiantes_paralelo").html(
                 '<div class="text-muted text-center" style="padding: 60px 20px; color: #999;">' +
@@ -30,13 +142,11 @@ $(document).ready(function () {
             return;
         }
 
-        // 2. Sincronizar inputs ocultos requeridos por tu sistema
         $("#id_paralelo").val(idParaleloSeleccionado);
         $("#id_asignatura").val(idAsignaturaSeleccionada);
         $("#id_paralelo_excel").val(idParaleloSeleccionado);
         $("#id_asignatura_excel").val(idAsignaturaSeleccionada);
 
-        // 3. Mostrar mensaje de carga en la sábana extendida
         $("#lista_estudiantes_paralelo").html(
             '<div class="text-center text-muted" style="padding: 100px 20px;">' +
             '<i class="fa fa-refresh fa-spin fa-2x" style="color: #3c8dbc; margin-bottom: 10px;"></i>' +
@@ -47,22 +157,18 @@ $(document).ready(function () {
         $("#ver_reporte").hide();
         $("#save_all").hide();
 
-        // 4. Disparar directamente la carga de alumnos de la asignatura seleccionada
         obtenerNominaEstudiantes(idParaleloSeleccionado, idAsignaturaSeleccionada, tipoAsignaturaSeleccionada);
     });
 
-    // Función auxiliar para redondear a dos decimales de forma exacta
     function redondearDosDecimales(valor) {
         let numero = parseFloat(valor);
         if (isNaN(numero) || numero === 0) return 0;
         return Number(Math.round(numero + 'e2') + 'e-2');
     }
 
-    /* 
-       ===================================================================
+    /* ===================================================================
        1. MOTOR DE NAVEGACIÓN Y SCROLL FLUIDO ESTILO EXCEL
-       ===================================================================
-    */
+       =================================================================== */
     $(document).on('keydown', '.excel-cell', function (e) {
         var $inputActual = $(this);
         var $celdaActual = $inputActual.closest('td');
@@ -139,12 +245,8 @@ $(document).ready(function () {
 
         if ($proximoInput.length) {
             $inputActual.addClass('moving-focus');
-
-            if ($proximoInput) {
-                $proximoInput.focus();
-                $proximoInput.select();
-            }
-
+            $proximoInput.focus();
+            $proximoInput.select();
             $inputActual.removeClass('moving-focus');
 
             var $contenedorScroll = $("#tabla-sabana-scroll");
@@ -160,12 +262,6 @@ $(document).ready(function () {
                     block: 'nearest',
                     inline: 'nearest'
                 });
-            } else if (filaNativa && $contenedorScroll.length) {
-                var altoCabecerasFijas = 114;
-                var topFila = $proximoInput.closest('tr').position().top + $contenedorScroll.scrollTop();
-                if (topFila < ($contenedorScroll.scrollTop() + altoCabecerasFijas)) {
-                    $contenedorScroll.scrollTop(topFila - altoCabecerasFijas - 5);
-                }
             }
 
             var altoCabecerasFijas = 114;
@@ -190,9 +286,8 @@ $(document).ready(function () {
     });
 
     /* ===================================================================
-    2. MOTOR DE RECALCULO Y GUARDADO AUTOMÁTICO EN TIEMPO REAL
-    ===================================================================
-    */
+       2. MOTOR DE RECALCULO Y GUARDADO AUTOMÁTICO EN TIEMPO REAL (NUMÉRICO)
+       =================================================================== */
     $(document).on('blur', 'input.excel-cell', function () {
         var $inputModificado = $(this);
 
@@ -206,21 +301,7 @@ $(document).ready(function () {
 
         var valorCrudo = $inputModificado.val();
         var valorTexto = (valorCrudo !== null && valorCrudo !== undefined) ? valorCrudo.toString().trim() : "-";
-
-        var esCualitativo = $inputModificado.is('select');
         var notaParaEnviar = null;
-
-        if (esCualitativo) {
-            var coloresEscala = {
-                'A+': '#2b542c', 'A-': '#3c763d', 'B+': '#245269', 'B-': '#31708f',
-                'C+': '#66512c', 'C-': '#8a6d3b', 'D+': '#a94442', 'D-': '#ce8483',
-                'E+': '#d9534f', 'E-': '#dd4b39', '-': '#333333'
-            };
-            $inputModificado.css('color', coloresEscala[valorTexto] || '#333');
-            notaParaEnviar = (valorTexto === "-") ? "" : valorTexto;
-            ejecutarGuardadoAjax($inputModificado, notaParaEnviar);
-            return;
-        }
 
         if (valorTexto === "" || valorTexto === "-") {
             $inputModificado.val("-").css({ 'color': '', 'font-weight': '' });
@@ -248,9 +329,6 @@ $(document).ready(function () {
         var $tdActual = $inputModificado.closest('td');
         var $tdSiguiente = $tdActual.next('td');
 
-        // =========================================================================
-        // 🎯 CASO EXCLUSIVO: EXAMEN SUPLETORIO (Último input antes de columna ESTADO)
-        // =========================================================================
         var esCeldaSupletorio = (
             String($inputModificado.attr('data-tipo-aporte')) === '3' ||
             $tdSiguiente.hasClass('estado-alumno-dinamico') ||
@@ -262,32 +340,27 @@ $(document).ready(function () {
             var $celdaEstadoSup = $tdSiguiente;
             var notaSup = parseFloat($inputModificado.val());
 
-            // Guardamos el promedio original (antes del supletorio) la primera vez
             if ($celdaFinalSup.data('prom-base') === undefined) {
                 $celdaFinalSup.data('prom-base', $celdaFinalSup.text().trim());
             }
             var promBase = $celdaFinalSup.data('prom-base');
 
             if (!isNaN(notaSup) && notaSup >= 7) {
-                // 1. Pintar celda de supletorio en verde
                 $inputModificado.css({ 'color': '#3c763d', 'font-weight': 'bold' });
                 $tdActual.css('background-color', '#dff0d8');
 
-                // 2. Actualizar Promedio Final a 7.00 en verde
                 $celdaFinalSup.html('<b>7.00</b>').css({
                     'color': '#3c763d',
                     'background-color': '#dff0d8',
                     'font-weight': 'bold'
                 });
 
-                // 3. Cambiar ESTADO a APROBADO
                 $celdaEstadoSup.html('<b>APROBADO</b>').css({
                     'color': '#3c763d',
                     'background-color': '#dff0d8',
                     'font-weight': 'bold'
                 });
             } else {
-                // Si la nota es menor a 7 o se borró ('-')
                 if (!isNaN(notaSup) && notaSup > 0) {
                     $inputModificado.css({ 'color': '#dd4b39', 'font-weight': 'bold' });
                     $tdActual.css('background-color', '#f2dede');
@@ -296,14 +369,12 @@ $(document).ready(function () {
                     $tdActual.css('background-color', 'transparent');
                 }
 
-                // Restaurar el promedio original en amarillo
                 $celdaFinalSup.html('<b>' + promBase + '</b>').css({
                     'color': '#8a6d3b',
                     'background-color': '#fcf8e3',
                     'font-weight': 'bold'
                 });
 
-                // Volver ESTADO a REPITENCIA
                 $celdaEstadoSup.html('<b>REPITENCIA</b>').css({
                     'color': '#dd4b39',
                     'background-color': '#f2dede',
@@ -311,7 +382,6 @@ $(document).ready(function () {
                 });
             }
 
-            // Guardar en BD y salir sin recalcular los trimestres
             $inputModificado.css('border-bottom', '2px solid #f39c12');
             ejecutarGuardadoAjax($inputModificado, notaParaEnviar);
             return;
@@ -338,7 +408,7 @@ $(document).ready(function () {
         var promedioAporte = 0;
         if (cantidadInsumosDefinidos > 0) {
             var promedioCrudo = sumaInsumos / cantidadInsumosDefinidos;
-            promedioAporte = Number(Math.floor((promedioCrudo + 0.000001) * 100) / 100);
+            promedioAporte = truncarDosDecimalesJS(promedioCrudo);
         }
 
         var $celdaPromAporte = $fila.find('.promedio-aporte-dinamico[data-aporte="' + idAporteActual + '"]');
@@ -394,7 +464,7 @@ $(document).ready(function () {
 
         var promedioPeriodo = 0;
         if (sumaPonderacionesEfectivas > 0) {
-            promedioPeriodo = Number(Math.round(promedioPonderadoBimestral + 'e2') + 'e-2');
+            promedioPeriodo = redondearDosDecimales(promedioPonderadoBimestral);
         }
 
         var $celdaPromPeriodo = $fila.find('.promedio-periodo-dinamico[data-periodo="' + idPeriodoActual + '"]');
@@ -426,8 +496,7 @@ $(document).ready(function () {
 
         var promedioFinalGeneral = 0;
         if (conteoPeriodosGeneral > 0) {
-            var divisionAnual = sumaPeriodosGeneral / conteoPeriodosGeneral;
-            promedioFinalGeneral = Number(Math.round(divisionAnual + 'e2') + 'e-2');
+            promedioFinalGeneral = redondearDosDecimales(sumaPeriodosGeneral / conteoPeriodosGeneral);
         }
 
         var $celdaFinal = $fila.find('.promedio-final-dinamico');
@@ -451,9 +520,8 @@ $(document).ready(function () {
     });
 
     /* ===================================================================
-    3. DISPARADOR EXCLUSIVO PARA ASIGNATURAS CUALITATIVAS (SELECTS)
-    ===================================================================
-    */
+       3. DISPARADOR EXCLUSIVO PARA ASIGNATURAS CUALITATIVAS (SELECTS)
+       =================================================================== */
     $(document).on('change', 'select.excel-cell', function () {
         var $selectModificado = $(this);
 
@@ -464,41 +532,30 @@ $(document).ready(function () {
         var valorSeleccionado = $selectModificado.val();
         var valorTexto = (valorSeleccionado !== null && valorSeleccionado !== undefined) ? valorSeleccionado.toString().trim() : "-";
 
-        var coloresEscala = {
-            'A+': '#2b542c', 'A-': '#3c763d',
-            'B+': '#245269', 'B-': '#31708f',
-            'C+': '#66512c', 'C-': '#8a6d3b',
-            'D+': '#a94442', 'D-': '#ce8483',
-            'E+': '#d9534f', 'E-': '#dd4b39',
-            '-': '#333333'
-        };
-        $selectModificado.css('color', coloresEscala[valorTexto] || '#333');
+        // 1. Pintar la letra seleccionada
+        $selectModificado.css('color', obtenerColorCualitativoJS(valorTexto));
 
+        // 2. Recalcular en tiempo real parcial, trimestre y evaluación final
+        recalcularFilaCualitativa($selectModificado.closest('tr.row-alumno-sabana'));
+
+        // 3. Guardar en la base de datos
         var notaParaEnviar = (valorTexto === "-") ? "" : valorTexto;
         ejecutarGuardadoAjax($selectModificado, notaParaEnviar);
     });
 
     /* ===================================================================
-    4. DISPARADOR DEL EVENTO CLICK PARA GUARDAR CALIFICACIONES
-    ===================================================================
-    */
+       4. DISPARADOR DEL EVENTO CLICK PARA GUARDAR CALIFICACIONES
+       =================================================================== */
     $(document).on('click', '#save_all', function (e) {
         e.preventDefault();
         guardarTabla();
     });
 
-    /* ===================================================================
-    DETECTOR DE CELDAS MODIFICADAS
-    =================================================================== */
     $(document).on("input change", "#tabla-sabana-scroll .excel-cell", function () {
         $(this).addClass("dirty-cell");
         $("#save_all").addClass("btn-save-pulse");
     });
 
-    /* ===================================================================
-    EFECTO FOCUS: Comportamiento Inteligente al Entrar a la Celda
-    ===================================================================
-    */
     $(document).on('focus', '.excel-cell', function () {
         var $celda = $(this);
 
@@ -508,16 +565,12 @@ $(document).ready(function () {
 
         if ($celda.is('input')) {
             var valorActual = $celda.val();
-
             if (valorActual !== null && valorActual !== undefined) {
                 var valorLimpio = valorActual.trim();
-
                 if (valorLimpio === "-") {
                     $celda.val("");
                 } else {
-                    setTimeout(function () {
-                        $celda.select();
-                    }, 50);
+                    setTimeout(function () { $celda.select(); }, 50);
                 }
             }
         }
@@ -525,7 +578,6 @@ $(document).ready(function () {
         $celda.css('border-bottom', '2px solid #3c8dbc');
     });
 
-    // Escuchar el envío del formulario para validar datos
     $("#formulario_rubrica").on("submit", function (e) {
         var idParalelo = $("#id_paralelo_excel").val();
         var idAsignatura = $("#id_asignatura_excel").val();
@@ -619,9 +671,6 @@ $(document).ready(function () {
 
 });
 
-/**
- * Verifica si la institución permite copiar y pegar
- */
 function verificarConfiguracionCopiarPegar() {
     $.ajax({
         url: "calificaciones/obtener_estado_copiar_y_pegar.php",
@@ -636,9 +685,6 @@ function verificarConfiguracionCopiarPegar() {
         });
 }
 
-/**
- * Carga paralelos y asignaturas en formato JSON y construye los <optgroup>
- */
 function cargarParalelosYAsignaturasDocente() {
     var $cboParalelos = $('#cboParalelos');
     var $listaEstudiantes = $("#lista_estudiantes_paralelo");
@@ -652,7 +698,6 @@ function cargarParalelosYAsignaturasDocente() {
         data: { _t: Date.now() }
     })
         .done(function (data) {
-            // Validación segura sobre el arreglo JSON
             if (!Array.isArray(data) || data.length === 0) {
                 $cboParalelos.html('<option value="">Sin paralelos asignados</option>').prop('disabled', true);
                 $listaEstudiantes
@@ -700,9 +745,6 @@ function cargarParalelosYAsignaturasDocente() {
         });
 }
 
-/**
- * Obtiene la nómina de estudiantes matriculados
- */
 function obtenerNominaEstudiantes(id_paralelo, idAsignatura, tipoAsignatura) {
     Swal.fire({
         title: 'Cargando estudiantes...',
@@ -740,7 +782,6 @@ function obtenerNominaEstudiantes(id_paralelo, idAsignatura, tipoAsignatura) {
                     .removeClass("text-danger fw-bold")
                     .html(tablaEnvoltorioConScroll);
 
-                // Asegurar sincronización con el formulario de reporte Excel
                 $("#id_paralelo_excel").val(id_paralelo);
                 $("#id_asignatura_excel").val(idAsignatura);
                 $("#ver_reporte").show();
@@ -800,6 +841,7 @@ function guardarTabla() {
     $celdasModificadas.each(function () {
         var $input = $(this);
         var valorTexto = $input.val().trim();
+        var esCualitativo = $input.is('select');
 
         if (valorTexto === "" || valorTexto === "-") {
             loteCalificaciones.push({
@@ -808,6 +850,14 @@ function guardarTabla() {
                 id_aporte: $input.data("aporte"),
                 id_periodo: $input.data("periodo"),
                 calificacion: ""
+            });
+        } else if (esCualitativo) {
+            loteCalificaciones.push({
+                id_estudiante: $input.data("estudiante"),
+                id_rubrica: $input.data("rubrica"),
+                id_aporte: $input.data("aporte"),
+                id_periodo: $input.data("periodo"),
+                calificacion: valorTexto
             });
         } else {
             var textoFiltrado = valorTexto.replace(/[^0-9.]/g, '');
