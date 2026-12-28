@@ -4,6 +4,16 @@
     {{ $title }}
 @endsection
 
+@section('styles')
+    <style>
+        .ui-state-highlight {
+            height: 38px;
+            background-color: #fcf8e3 !important;
+            border: 2px dashed #f39c12 !important;
+        }
+    </style>
+@endsection
+
 @section('content')
     <section class="content-header" style="padding: 15px;">
         <div class="row">
@@ -275,7 +285,8 @@
                 $('#lectivo_fecha_inicio').val(btn.data('inicio'));
                 $('#lectivo_fecha_fin').val(btn.data('fin'));
                 $('#lectivo_estado').val(btn.data('estado'));
-                $('#lectivo_insumos_por_asignatura').prop('checked', Number(btn.data('insumos-asig')) === 1);
+                $('#lectivo_insumos_por_asignatura').prop('checked', Number(btn.data('insumos-asig')) ===
+                    1);
 
                 $('#tituloModalLectivo').html('<i class="fa fa-edit"></i> Editar Periodo Lectivo');
                 $('#nuevoPeriodoLectivoModal').modal('show');
@@ -405,7 +416,6 @@
                 $('#pe_abreviatura').val(btn.data('abreviatura'));
                 $('#id_tipo_periodo').val(btn.data('tipo-periodo'));
                 $('#pe_ponderacion').val(btn.data('ponderacion'));
-                $('#pe_orden').val(btn.data('orden'));
                 $('#pe_fecha_inicio').val(btn.data('inicio'));
                 $('#pe_fecha_fin').val(btn.data('fin'));
 
@@ -440,10 +450,10 @@
                 $('#edit-parcial-id').val(btn.data('id'));
                 $('#parcial_nombre').val(btn.data('nombre'));
                 $('#parcial_peso_nota').val(btn.data('peso'));
-                $('#parcial_orden').val(btn.data('orden') || 1);
                 $('#parcial_fecha_inicio').val(btn.data('inicio'));
                 $('#parcial_fecha_fin').val(btn.data('fin'));
                 $('#parcial_fecha_cierre').val(btn.data('cierre'));
+                $('#parcial_abreviatura').val(btn.data('abreviatura'));
 
                 $('#modalParcialTitle').html('<strong>Editar Parcial de Evaluación</strong>');
                 $('#btnGuardarParcial').text('Actualizar Parcial');
@@ -451,6 +461,105 @@
                 configurarCamposModalParcial(tipoPeriodo);
                 $('#modalParcial').modal('show');
             });
+
+            // Hacer sortable la tabla del TAB 2 (Trimestres / Bimestres)
+            $('#tbody-academicos').sortable({
+                placeholder: 'ui-state-highlight',
+                axis: 'y',
+                cursor: 'move',
+                helper: function(e, tr) {
+                    const $originals = tr.children();
+                    const $helper = tr.clone();
+                    $helper.children().each(function(index) {
+                        $(this).width($originals.eq(index).width());
+                    });
+                    return $helper;
+                },
+                update: function(event, ui) {
+                    const ordenIds = [];
+
+                    // Actualizar visualmente los números y recolectar los IDs en el nuevo orden
+                    $('#tbody-academicos tr[data-id]').each(function(index) {
+                        const nuevoOrden = index + 1;
+                        $(this).find('.orden-visual').html(
+                            `<i class="fa fa-bars text-muted" style="margin-right: 5px;"></i> ${nuevoOrden}`
+                        );
+                        $(this).find('.badge-orden').text(nuevoOrden);
+                        $(this).find('.btn-editar-registro').data('orden', nuevoOrden);
+                        ordenIds.push($(this).data('id'));
+                    });
+
+                    // Guardar nuevo orden en el servidor
+                    fetch(`${base_url}/panel_periodos/reordenar-periodos`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                orden: ordenIds
+                            })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                const idLectivoActual = $('#select-lectivos-filtro').val();
+                                if (idLectivoActual) cargarTablaAcademicos(idLectivoActual);
+                            } else {
+                                Swal.fire('Error', data.message ||
+                                    'No se pudo actualizar el orden.', 'error');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error al reordenar periodos:', err);
+                            Swal.fire('Error', 'Error de conexión al guardar el orden.', 'error');
+                        });
+                }
+            }).disableSelection();
+
+            $('#tbody-parciales').sortable({
+                placeholder: 'ui-state-highlight',
+                axis: 'y',
+                cursor: 'move',
+                helper: function(e, tr) {
+                    const $originals = tr.children();
+                    const $helper = tr.clone();
+                    $helper.children().each(function(index) {
+                        $(this).width($originals.eq(index).width());
+                    });
+                    return $helper;
+                },
+                update: function() {
+                    const ordenIds = [];
+                    $('#tbody-parciales tr[data-id]').each(function(index) {
+                        const nuevoOrden = index + 1;
+                        $(this).find('.orden-visual').html(
+                            `<i class="fa fa-bars text-muted" style="margin-right: 5px;"></i> ${nuevoOrden}`
+                        );
+                        ordenIds.push($(this).data('id'));
+                    });
+
+                    fetch(`${base_url}/panel_periodos/reordenar-parciales`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                orden: ordenIds
+                            })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (!data.success) {
+                                Swal.fire('Error', data.message ||
+                                    'No se pudo actualizar el orden.', 'error');
+                            }
+                        })
+                        .catch(() => Swal.fire('Error', 'Error de conexión al guardar el orden.',
+                            'error'));
+                }
+            }).disableSelection();
         });
 
         function cargarTiposPeriodo() {
@@ -654,14 +763,12 @@
                     let htmlOpciones = '<option value="">-- Seleccione un Bloque Académico --</option>';
 
                     data.forEach((item, index) => {
-                        const pesoTexto = item.ponderacion ? `${item.ponderacion}%` : '-';
-
                         htmlFilas += `
-                            <tr>
-                                <td>${index + 1}</td>
+                            <tr data-id="${item.id}" style="cursor: move;">
+                                <td class="orden-visual"><i class="fa fa-bars text-muted" style="margin-right: 5px;"></i> ${index + 1}</td>
                                 <td style="font-weight: bold;">${item.nombre} <small class="text-muted">(${item.abreviatura})</small></td>
                                 <td><span class="label label-info">${item.tipo_nombre || 'Ordinario'}</span></td>
-                                <td class="text-center"><span class="badge bg-blue">${item.orden}</span></td>
+                                <td class="text-center"><span class="badge bg-blue badge-orden">${item.orden}</span></td>
                                 <td>${item.fecha_inicio} al ${item.fecha_fin}</td>
                                 <td>
                                     <div class="btn-group">
@@ -690,7 +797,6 @@
                             </tr>
                         `;
 
-                        // Llenar automáticamente el filtro de la Pestaña 3 (Parciales)
                         htmlOpciones +=
                             `<option value="${item.id}" data-tipo="${item.id_tipo_periodo}">${item.nombre}</option>`;
                     });
@@ -712,16 +818,13 @@
         function configurarCamposModalParcial(tipoPeriodo) {
             const grupoPeso = $('#grupo_peso_nota');
             const inputPeso = $('#parcial_peso_nota');
-            const grupoOrden = $('#grupo_orden');
 
             if (String(tipoPeriodo) === '2') { // SUPLETORIO
                 grupoPeso.hide();
                 inputPeso.prop('required', false).val(0);
-                grupoOrden.removeClass('col-xs-6').addClass('col-xs-12');
             } else {
                 grupoPeso.show();
                 inputPeso.prop('required', true);
-                grupoOrden.removeClass('col-xs-12').addClass('col-xs-6');
             }
         }
 
@@ -830,37 +933,37 @@
                         const pesoTexto = peso > 0 ? `${peso < 1 ? peso * 100 : peso}%` : '-';
 
                         htmlFilas += `
-                    <tr>
-                        <td>${index + 1}</td>
-                        <td style="font-weight: bold;">${item.nombre}</td>
-                        <td class="text-center"><span class="badge bg-green">${pesoTexto}</span></td>
-                        <td>${item.fecha_inicio || '-'} al ${item.fecha_fin || '-'}</td>
-                        <td><span class="text-danger"><i class="fa fa-clock-o"></i> ${item.fecha_cierre_notas || 'Sin definir'}</span></td>
-                        <td>
-                            <div class="btn-group">
-                                <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
-                                        data-id="${item.id}" 
-                                        data-tipo="parcial"
-                                        data-nombre="${item.nombre}"
-                                        data-peso="${item.peso_nota || ''}"
-                                        data-orden="${index + 1}"
-                                        data-inicio="${item.fecha_inicio || ''}"
-                                        data-fin="${item.fecha_fin || ''}"
-                                        data-cierre="${item.fecha_cierre_notas || ''}"
-                                        title="Editar">
-                                    <i class="fa fa-edit"></i>
-                                </button>
-                                <button type="button" class="btn btn-xs btn-danger btn-eliminar-registro" 
-                                        data-url="${API_ELIMINAR_PARCIAL}/${item.id}" 
-                                        data-id="${item.id}" 
-                                        data-tipo="parcial" 
-                                        title="Eliminar">
-                                    <i class="fa fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
+                        <tr data-id="${item.id}" style="cursor: move;">
+                            <td class="orden-visual"><i class="fa fa-bars text-muted" style="margin-right: 5px;"></i> ${index + 1}</td>
+                            <td style="font-weight: bold;">${item.nombre}</td>
+                            <td class="text-center"><span class="badge bg-green">${pesoTexto}</span></td>
+                            <td>${item.fecha_inicio || '-'} al ${item.fecha_fin || '-'}</td>
+                            <td><span class="text-danger"><i class="fa fa-clock-o"></i> ${item.fecha_cierre_notas || 'Sin definir'}</span></td>
+                            <td>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-xs btn-warning btn-editar-registro" 
+                                            data-id="${item.id}" 
+                                            data-tipo="parcial"
+                                            data-nombre="${item.nombre}"
+                                            data-abreviatura="${item.abreviatura || ''}"
+                                            data-peso="${item.peso_nota || ''}"
+                                            data-inicio="${item.fecha_inicio || ''}"
+                                            data-fin="${item.fecha_fin || ''}"
+                                            data-cierre="${item.fecha_cierre_notas || ''}"
+                                            title="Editar">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-danger btn-eliminar-registro" 
+                                            data-url="${API_ELIMINAR_PARCIAL}/${item.id}" 
+                                            data-id="${item.id}" 
+                                            data-tipo="parcial" 
+                                            title="Eliminar">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        `;
                     });
 
                     tbody.innerHTML = htmlFilas;

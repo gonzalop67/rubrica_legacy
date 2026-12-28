@@ -217,13 +217,14 @@ class DefinicionesController extends Controller
      */
     public function storeOrUpdatePeriodo()
     {
+        header('Content-Type: application/json');
+
         $idPeriodo   = (int) ($_POST['id_periodo_evaluacion'] ?? 0);
         $idLectivo   = (int) ($_POST['id_periodo_lectivo'] ?? 0);
         $idTipo      = (int) ($_POST['id_tipo_periodo'] ?? 0);
         $nombre      = trim($_POST['pe_nombre'] ?? '');
-        $abreviatura = strtoupper(trim($_POST['pe_abreviatura'] ?? ''));
+        $abreviatura = trim($_POST['pe_abreviatura'] ?? '');
         $ponderacion = (float) ($_POST['pe_ponderacion'] ?? 0);
-        $orden       = (int) ($_POST['pe_orden'] ?? 1);
         $fechaInicio = $_POST['pe_fecha_inicio'] ?? '';
         $fechaFin    = $_POST['pe_fecha_fin'] ?? '';
 
@@ -243,26 +244,35 @@ class DefinicionesController extends Controller
 
         try {
             if ($idPeriodo > 0) {
-                // ACTUALIZAR EXISTENTE
+                // ACTUALIZAR EXISTENTE (mantiene el pe_orden actual)
                 $sql = "UPDATE sw_periodo_evaluacion 
-                        SET id_tipo_periodo = ?, pe_nombre = ?, pe_abreviatura = ?, 
-                            pe_ponderacion = ?, pe_orden = ?, pe_fecha_inicio = ?, pe_fecha_fin = ?
-                        WHERE id_periodo_evaluacion = ?";
+                           SET id_tipo_periodo = ?, pe_nombre = ?, pe_abreviatura = ?, 
+                               pe_ponderacion = ?, pe_fecha_inicio = ?, pe_fecha_fin = ?
+                         WHERE id_periodo_evaluacion = ?";
                 $this->lectivoModel->query($sql, [
                     $idTipo,
                     $nombre,
                     $abreviatura,
                     $ponderacion,
-                    $orden,
                     $fechaInicio,
                     $fechaFin,
                     $idPeriodo
                 ]);
                 $mensaje = 'Bloque académico actualizado correctamente.';
             } else {
+                // CALCULAR AUTOMÁTICAMENTE EL SIGUIENTE SECUENCIAL
+                $resOrden = $this->lectivoModel->query(
+                    "SELECT IFNULL(MAX(pe_orden), 0) + 1 AS siguiente_orden 
+                       FROM sw_periodo_evaluacion 
+                      WHERE id_periodo_lectivo = ?",
+                    [$idLectivo]
+                )->first();
+
+                $orden = (int) ($resOrden['siguiente_orden'] ?? 1);
+
                 // INSERTAR NUEVO
                 $sql = "INSERT INTO sw_periodo_evaluacion 
-                        (id_periodo_lectivo, id_tipo_periodo, pe_nombre, pe_abreviatura, pe_ponderacion, pe_orden, pe_fecha_inicio, pe_fecha_fin) 
+                               (id_periodo_lectivo, id_tipo_periodo, pe_nombre, pe_abreviatura, pe_ponderacion, pe_orden, pe_fecha_inicio, pe_fecha_fin) 
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
                 $this->lectivoModel->query($sql, [
                     $idLectivo,
@@ -340,7 +350,7 @@ class DefinicionesController extends Controller
                 FROM sw_aporte_evaluacion a
                 LEFT JOIN sw_tipo_aporte ta ON ta.id_tipo_aporte = a.id_tipo_aporte
                 WHERE a.id_periodo_evaluacion = ?
-                ORDER BY a.id_aporte_evaluacion ASC";
+                ORDER BY a.ap_orden ASC";
 
         $parciales = $this->lectivoModel->query($sql, [$idPeriodoEvaluacion])->get();
 
@@ -348,7 +358,7 @@ class DefinicionesController extends Controller
     }
 
     /**
-     * Inserta o actualiza un parcial/aporte desde modalParciales.view.php
+     * Inserta o actualiza un parcial/aporte desde modalParciales.php
      */
     public function storeOrUpdateParcial()
     {
@@ -357,7 +367,6 @@ class DefinicionesController extends Controller
         $nombre       = trim($_POST['nombre'] ?? '');
         $abreviatura  = strtoupper(trim($_POST['abreviatura'] ?? ''));
         $pesoNota     = (float) ($_POST['peso_nota'] ?? 0);
-        $orden        = (int) ($_POST['orden'] ?? 1);
         $fechaInicio  = $_POST['fecha_inicio'] ?? '';
         $fechaFin     = $_POST['fecha_fin'] ?? '';
         $fechaCierre  = $_POST['fecha_cierre_notas'] ?? $fechaFin;
@@ -389,18 +398,17 @@ class DefinicionesController extends Controller
             // 2. Si es tipo 2 (SUPLETORIO), la ponderación no aplica (0) y el tipo de aporte es 3 (Supletorio)
             if ($idTipoPeriodo === 2) {
                 $pesoNota = 0;
-                $idTipoAporte = 3; // Asegúrate de que 3 sea Examen Supletorio en sw_tipo_aporte
+                $idTipoAporte = 3;
             } else {
-                $idTipoAporte = 1; // Parcial ordinario
-            }
-
-            // 3. Si no se ingresó abreviatura en el modal, generar una automática
-            if ($abreviatura === '') {
-                $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 4)) . $orden;
-                $abreviatura = substr($abreviatura, 0, 6);
+                $idTipoAporte = 1;
             }
 
             if ($idAporte > 0) {
+                // Si no se ingresó abreviatura al editar, conservar o generar
+                if ($abreviatura === '') {
+                    $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 6));
+                }
+
                 $sql = "UPDATE sw_aporte_evaluacion 
                            SET ap_nombre = ?, 
                                ap_abreviatura = ?, 
@@ -418,9 +426,25 @@ class DefinicionesController extends Controller
                 ]);
                 $mensaje = 'Registro actualizado correctamente.';
             } else {
+                // Calcular automáticamente el siguiente secuencial dentro del bloque académico
+                $resOrden = $this->lectivoModel->query(
+                    "SELECT IFNULL(MAX(ap_orden), 0) + 1 AS siguiente_orden 
+                       FROM sw_aporte_evaluacion 
+                      WHERE id_periodo_evaluacion = ?",
+                    [$idPeriodo]
+                )->first();
+
+                $orden = (int) ($resOrden['siguiente_orden'] ?? 1);
+
+                // Generar abreviatura automática usando el nuevo secuencial si viene vacía
+                if ($abreviatura === '') {
+                    $abreviatura = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $nombre), 0, 4)) . $orden;
+                    $abreviatura = substr($abreviatura, 0, 6);
+                }
+
                 $sql = "INSERT INTO sw_aporte_evaluacion 
-            (id_periodo_evaluacion, id_tipo_aporte, ap_nombre, ap_abreviatura, ap_ponderacion, ap_fecha_apertura, ap_fecha_cierre) 
-            VALUES (?, ?, ?, ?, ?, ?, ?)";
+                               (id_periodo_evaluacion, id_tipo_aporte, ap_nombre, ap_abreviatura, ap_ponderacion, ap_fecha_apertura, ap_fecha_cierre, ap_orden) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
                 $this->lectivoModel->query($sql, [
                     $idPeriodo,
                     $idTipoAporte,
@@ -428,19 +452,20 @@ class DefinicionesController extends Controller
                     $abreviatura,
                     $pesoNota,
                     $fechaInicio,
-                    $fechaFin
+                    $fechaFin,
+                    $orden
                 ]);
 
                 // 1. Obtener el ID del aporte recién insertado
                 $nuevoIdAporte = $this->lectivoModel->getInsertId();
 
-                // 2. Crear automáticamente los registros en sw_aporte_paralelo_cierre para todos los paralelos de ese año lectivo
+                // 2. Crear automáticamente los registros en sw_aporte_paralelo_cierre
                 if ($nuevoIdAporte > 0) {
                     $sqlCierres = "INSERT INTO sw_aporte_paralelo_cierre (id_aporte_evaluacion, id_paralelo, ap_estado, ap_fecha_apertura, ap_fecha_cierre)
-                       SELECT ?, p.id_paralelo, 'C', ?, ?
-                         FROM sw_paralelo p
-                   INNER JOIN sw_periodo_evaluacion pe ON pe.id_periodo_lectivo = p.id_periodo_lectivo
-                        WHERE pe.id_periodo_evaluacion = ?";
+                                   SELECT ?, p.id_paralelo, 'C', ?, ?
+                                     FROM sw_paralelo p
+                               INNER JOIN sw_periodo_evaluacion pe ON pe.id_periodo_lectivo = p.id_periodo_lectivo
+                                    WHERE pe.id_periodo_evaluacion = ?";
                     $this->lectivoModel->query($sqlCierres, [
                         $nuevoIdAporte,
                         $fechaInicio,
@@ -452,8 +477,8 @@ class DefinicionesController extends Controller
                 // 3. Si es Examen Supletorio (tipo 2), crear su rúbrica automáticamente en sw_rubrica_evaluacion
                 if ($idTipoPeriodo === 2) {
                     $sqlRubrica = "INSERT INTO sw_rubrica_evaluacion 
-                   (id_aporte_evaluacion, id_tipo_asignatura, ru_nombre, ru_abreviatura, ru_ponderacion, ru_descripcion) 
-                   VALUES (?, 1, ?, ?, 1, ?)";
+                                   (id_aporte_evaluacion, id_tipo_asignatura, ru_nombre, ru_abreviatura, ru_ponderacion, ru_descripcion) 
+                                   VALUES (?, 1, ?, ?, 1, ?)";
                     $this->lectivoModel->query($sqlRubrica, [
                         $nuevoIdAporte,
                         $nombre,
@@ -478,6 +503,53 @@ class DefinicionesController extends Controller
     }
 
     /**
+     * Actualiza el orden secuencial (ap_orden) de los parciales mediante drag & drop.
+     */
+    public function reordenarParciales()
+    {
+        header('Content-Type: application/json');
+
+        $payload = json_decode(file_get_contents('php://input'), true);
+        $ordenIds = $payload['orden'] ?? [];
+
+        if (empty($ordenIds) || !is_array($ordenIds)) {
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'No se recibió una lista válida de parciales para ordenar.'
+            ], 422);
+        }
+
+        try {
+            $this->lectivoModel->beginTransaction();
+
+            foreach ($ordenIds as $index => $idAporte) {
+                $nuevoOrden = $index + 1;
+                $id = (int) $idAporte;
+
+                if ($id > 0) {
+                    $this->lectivoModel->query(
+                        "UPDATE sw_aporte_evaluacion SET ap_orden = ? WHERE id_aporte_evaluacion = ?",
+                        [$nuevoOrden, $id]
+                    );
+                }
+            }
+
+            $this->lectivoModel->commit();
+
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => 'Orden de parciales actualizado correctamente.'
+            ]);
+        } catch (\Throwable $e) {
+            $this->lectivoModel->rollBack();
+            return $this->jsonResponse([
+                'success' => false,
+                'message' => 'Error al actualizar el orden: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Elimina un parcial/aporte por su ID
      */
     public function eliminarParcial(int $id)
@@ -494,6 +566,54 @@ class DefinicionesController extends Controller
                 'success' => false,
                 'message' => 'No se puede eliminar este parcial porque tiene insumos o calificaciones asociadas.'
             ], 400);
+        }
+    }
+
+    /**
+     * Actualiza el orden secuencial (pe_orden) de los bloques académicos mediante drag & drop.
+     */
+    public function reordenarPeriodos()
+    {
+        header('Content-Type: application/json');
+
+        $payload = json_decode(file_get_contents('php://input'), true);
+        $ordenIds = $payload['orden'] ?? [];
+
+        if (empty($ordenIds) || !is_array($ordenIds)) {
+            return json_encode([
+                'success' => false,
+                'message' => 'No se recibió una lista válida de bloques para ordenar.'
+            ]);
+        }
+
+        try {
+            $this->lectivoModel->beginTransaction();
+
+            foreach ($ordenIds as $index => $idPeriodo) {
+                $nuevoOrden = $index + 1;
+                $id = (int) $idPeriodo;
+
+                if ($id > 0) {
+                    $this->lectivoModel->query(
+                        "UPDATE sw_periodo_evaluacion SET pe_orden = ? WHERE id_periodo_evaluacion = ?",
+                        [$nuevoOrden, $id],
+                        'ii'
+                    );
+                }
+            }
+
+            $this->lectivoModel->commit();
+
+            return json_encode([
+                'success' => true,
+                'message' => 'Orden actualizado correctamente.'
+            ]);
+        } catch (\Throwable $e) {
+            $this->lectivoModel->rollBack();
+            return json_encode([
+                'success' => false,
+                'message' => 'Error al actualizar el orden: ' . $e->getMessage()
+            ]);
         }
     }
 }

@@ -35,13 +35,9 @@
                                 <!-- Se llena dinámicamente desde sw_tipo_periodo -->
                             </select>
                         </div>
-                        <div class="form-group col-xs-3">
+                        <div class="form-group col-xs-6">
                             <label for="pe_ponderacion">Ponderación (%)</label>
                             <input type="number" name="pe_ponderacion" id="pe_ponderacion" class="form-control" step="0.01" min="0" max="100" placeholder="Ej: 33.33" required>
-                        </div>
-                        <div class="form-group col-xs-3">
-                            <label for="pe_orden">Orden</label>
-                            <input type="number" name="pe_orden" id="pe_orden" class="form-control" min="1" placeholder="Ej: 1" required>
                         </div>
                     </div>
                     

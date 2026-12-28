@@ -237,6 +237,8 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::get('api/parciales/:id', [DefinicionesController::class, 'getParcialesPorPeriodo']);
             Route::post('guardar-parcial', [DefinicionesController::class, 'storeOrUpdateParcial']);
             Route::post('eliminar-parcial/:id', [DefinicionesController::class, 'eliminarParcial']);
+            Route::post('reordenar-periodos', [DefinicionesController::class, 'reordenarPeriodos']);
+            Route::post('reordenar-parciales', [DefinicionesController::class, 'reordenarParciales']);
         });
 
         // Estructura Académica, Mallas y Asociaciones
