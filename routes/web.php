@@ -10,6 +10,7 @@ use App\Controllers\Admin\DefinicionesController;
 use App\Controllers\Admin\DistributivoController;
 use App\Controllers\Admin\EscalaController;
 use App\Controllers\Admin\EspecialidadController;
+use App\Controllers\Admin\ExportarCsvController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MallaController;
 use App\Controllers\Admin\MenuController;
@@ -414,6 +415,11 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::get('/', [PromocionController::class, 'index']);
             Route::post('estudiantes', [PromocionController::class, 'listarEstudiantes']);
             Route::post('pdf', [PromocionController::class, 'generarPdf']);
+        });
+
+        Route::group(['prefix' => 'exportar-csv'], function () {
+            Route::get('/', [ExportarCsvController::class, 'index']);
+            Route::post('descargar', [ExportarCsvController::class, 'descargar']);
         });
     });
 
