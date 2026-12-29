@@ -162,16 +162,11 @@
                         </div>
 
                         <div class="row">
-                            <div class="form-group col-md-8">
+                            <div class="form-group col-md-12">
                                 <label for="cur_shortname">Nombre Corto (Reportes) <span
                                         class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="shortname" id="cur_shortname"
                                     placeholder="Ej: 1ro. Bach. Técnico" required maxlength="64">
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label for="cur_orden">Orden</label>
-                                <input type="number" class="form-control" name="orden" id="cur_orden" value="1"
-                                    min="0">
                             </div>
                         </div>
 
@@ -259,7 +254,6 @@
 
                 $('#curso_id').val('');
                 const totalFilas = $tbody.find('tr[data-id]').length;
-                $('#cur_orden').val(totalFilas + 1);
                 $('#cur_superior').val(0);
                 $('#modalCursoLabel').html(
                     '<i class="fa fa-plus-circle" style="margin-right: 6px;"></i> Nuevo Curso');
@@ -274,7 +268,6 @@
                 $('#cur_nombre').val(btn.data('nombre'));
                 $('#cur_shortname').val(btn.data('shortname'));
                 $('#cur_abreviatura').val(btn.data('abreviatura'));
-                $('#cur_orden').val(btn.data('orden') ?? 1);
                 $('#cur_superior').val(btn.data('curso-superior') ?? 0);
 
                 $('#modalCursoLabel').html(

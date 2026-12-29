@@ -1,5 +1,5 @@
 <?php
-	require_once("../scripts/clases/class.mysql.php");
+	require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 	$db = new MySQL();
     //consulta SQL para determinar el estado de copiar y pegar
     $query = "SELECT in_copiar_y_pegar FROM sw_institucion WHERE id_institucion = 1";

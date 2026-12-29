@@ -118,7 +118,7 @@ class ReporteAsignaturaController extends Controller
 
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Reporte por Asignaturas';
+        $title            = 'Reporte por Asignaturas';
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
         $model     = new ReporteAsignaturaModel();

@@ -19,7 +19,7 @@ class ReporteCuadroFinalController extends Controller
 
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Reportes Cuadro Final a Excel';
+        $title            = 'Reportes Cuadro Final a Excel';
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
         $model     = new ReporteCuadroFinalModel();

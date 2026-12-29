@@ -43,12 +43,22 @@ class ParaleloController extends Controller
             ]);
         }
 
+        // Calcular automáticamente el siguiente secuencial dentro del período lectivo activo
+        $resOrden = $this->paraleloModel->query(
+            "SELECT IFNULL(MAX(pa_orden), 0) + 1 AS siguiente_orden 
+               FROM sw_paralelo 
+              WHERE id_periodo_lectivo = ?",
+            [$input['id_periodo_lectivo']],
+            'i'
+        )->first();
+        $siguienteOrden = (int) ($resOrden['siguiente_orden'] ?? 1);
+
         $datos = [
             'id_periodo_lectivo' => $input['id_periodo_lectivo'],
             'id_curso'           => (int) $input['id_curso'],
             'id_jornada'         => (int) $input['id_jornada'],
             'pa_nombre'          => mb_substr(mb_strtoupper(trim($input['pa_nombre']), 'UTF-8'), 0, 5, 'UTF-8'),
-            'pa_orden'           => (int) ($input['pa_orden'] ?? 1)
+            'pa_orden'           => $siguienteOrden
         ];
 
         try {
@@ -86,17 +96,20 @@ class ParaleloController extends Controller
         $idCurso   = (int) $input['id_curso'];
         $idJornada = (int) $input['id_jornada'];
         $nombre    = mb_substr(mb_strtoupper(trim($input['pa_nombre']), 'UTF-8'), 0, 5, 'UTF-8');
-        $orden     = (int) ($input['pa_orden'] ?? 1);
 
         try {
             $this->paraleloModel->beginTransaction();
 
+            // Mantiene el pa_orden actual establecido mediante drag & drop
             $sql = "UPDATE sw_paralelo 
-                    SET id_curso = ?, id_jornada = ?, pa_nombre = ?, pa_orden = ?
-                    WHERE id_paralelo = ?";
+                       SET id_curso = ?, id_jornada = ?, pa_nombre = ?
+                     WHERE id_paralelo = ?";
             $this->paraleloModel->query($sql, [
-                $idCurso, $idJornada, $nombre, $orden, $idParalelo
-            ], 'iisii');
+                $idCurso,
+                $idJornada,
+                $nombre,
+                $idParalelo
+            ], 'iisi');
 
             $this->paraleloModel->commit();
 

@@ -3,7 +3,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 // Incluir tu clase de conexión si está en otro archivo, por ejemplo:
-require_once("../scripts/clases/class.mysql.php");
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 
 try {
     // Verificar que la petición sea estrictamente por método POST

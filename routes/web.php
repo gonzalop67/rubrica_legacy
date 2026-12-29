@@ -7,6 +7,7 @@ use App\Controllers\Admin\AsignaturaCursoController;
 use App\Controllers\Admin\AsociarCursoSuperiorController;
 use App\Controllers\Admin\CursoController;
 use App\Controllers\Admin\DefinicionesController;
+use App\Controllers\Admin\DistributivoController;
 use App\Controllers\Admin\EscalaController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\InstitucionController;
@@ -26,6 +27,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Docente\AsistenciaDocenteController;
+use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
 use App\Controllers\Docente\HorarioDocenteController;
 use App\Controllers\LoginController;
@@ -266,6 +268,7 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('/', [EspecialidadController::class, 'store']);
             Route::post(':id/update', [EspecialidadController::class, 'update']);
             Route::post(':id/delete', [EspecialidadController::class, 'destroy']);
+            Route::post('reordenar', [EspecialidadController::class, 'reordenar']);
         });
 
         Route::group(['prefix' => 'gestion-cursos'], function () {
@@ -292,6 +295,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::get(':id/edit', [MallaController::class, 'show']);
             Route::post(':id/update', [MallaController::class, 'update']);
             Route::post(':id/delete', [MallaController::class, 'destroy']);
+        });
+
+        Route::group(['prefix' => 'gestionar-distributivo'], function () {
+            Route::get('/', [DistributivoController::class, 'index']);
+            Route::post('asignaturas-por-paralelo', [DistributivoController::class, 'asignaturasPorParalelo']);
+            Route::post('listar', [DistributivoController::class, 'listar']);
+            Route::post('/', [DistributivoController::class, 'store']);
+            Route::post(':id/delete', [DistributivoController::class, 'destroy']);
         });
 
         Route::group(['prefix' => 'gestion-escalas'], function () {
@@ -450,6 +461,16 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post(':id/update', [DocenteInsumosController::class, 'update']);
             Route::post(':id/delete', [DocenteInsumosController::class, 'destroy']);
             Route::post('clonar', [DocenteInsumosController::class, 'clonar']);
+        });
+
+        Route::group(['prefix' => 'gestionar-calificaciones'], function () {
+            Route::get('/', [CalificacionController::class, 'index']);
+            Route::post('estado-copiar-pegar', [CalificacionController::class, 'estadoCopiarPegar']);
+            Route::post('paralelos-docente', [CalificacionController::class, 'paralelosDocente']);
+            Route::post('cargar-estudiantes', [CalificacionController::class, 'cargarEstudiantes']);
+            Route::post('guardar-individual', [CalificacionController::class, 'guardarIndividual']);
+            Route::post('guardar-masivo', [CalificacionController::class, 'guardarMasivo']);
+            Route::post('reporte-excel', [CalificacionController::class, 'reporteExcel']);
         });
     });
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {

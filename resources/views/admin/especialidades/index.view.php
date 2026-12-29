@@ -4,6 +4,16 @@
     {{ $title }}
 @endsection
 
+@section('styles')
+    <style>
+        .ui-state-highlight {
+            height: 38px;
+            background-color: #fcf8e3 !important;
+            border: 2px dashed #f39c12 !important;
+        }
+    </style>
+@endsection
+
 @section('content')
     <section class="content-header">
         <h1>
@@ -62,8 +72,12 @@
                     <tbody>
                         @if (!empty($especialidades))
                             @foreach ($especialidades as $esp)
-                                <tr data-subnivel-id="{{ $esp['subnivel_id'] }}">
-                                    <td class="text-center">{{ $esp['es_orden'] }}</td>
+                                <tr data-id="{{ $esp['id_especialidad'] }}" data-subnivel-id="{{ $esp['subnivel_id'] }}"
+                                    style="cursor: move;">
+                                    <td class="text-center orden-visual">
+                                        <i class="fa fa-bars text-muted" style="margin-right: 4px;"></i>
+                                        <span class="badge bg-blue badge-orden">{{ $esp['es_orden'] }}</span>
+                                    </td>
                                     <td><span class="label label-default">{{ $esp['es_abreviatura'] }}</span></td>
                                     <td><strong>{{ $esp['es_nombre'] }}</strong></td>
                                     <td>{{ $esp['es_figura'] }}</td>
@@ -81,13 +95,11 @@
                                                 data-nombre="{{ $esp['es_nombre'] }}"
                                                 data-figura="{{ $esp['es_figura'] }}"
                                                 data-abreviatura="{{ $esp['es_abreviatura'] }}"
-                                                data-orden="{{ $esp['es_orden'] }}"
-                                                title="Editar">
+                                                data-orden="{{ $esp['es_orden'] }}" title="Editar">
                                                 <i class="fa fa-pencil"></i>
                                             </button>
                                             <button type="button" class="btn btn-danger btn-xs btn-eliminar-esp"
-                                                data-id="{{ $esp['id_especialidad'] }}"
-                                                title="Eliminar">
+                                                data-id="{{ $esp['id_especialidad'] }}" title="Eliminar">
                                                 <i class="fa fa-trash"></i>
                                             </button>
                                         </div>
@@ -143,21 +155,17 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="esp_figura">Figura Profesional / Mención <span class="text-danger">*</span></label>
+                            <label for="esp_figura">Figura Profesional / Mención <span
+                                    class="text-danger">*</span></label>
                             <input type="text" class="form-control" name="figura" id="esp_figura"
                                 placeholder="Ej: Informática / Soporte Técnico" required maxlength="50">
                         </div>
 
                         <div class="row">
-                            <div class="form-group col-md-8">
+                            <div class="form-group col-md-12">
                                 <label for="esp_abreviatura">Abreviatura <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control text-uppercase" name="abreviatura"
                                     id="esp_abreviatura" placeholder="Ej: BT-INF" required maxlength="50">
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label for="esp_orden">Orden</label>
-                                <input type="number" class="form-control" name="orden" id="esp_orden"
-                                    value="1" min="0">
                             </div>
                         </div>
                     </div>
@@ -206,7 +214,6 @@
                 if (form) form.reset();
 
                 $('#especialidad_id').val('');
-                $('#esp_orden').val(1);
                 $('#modalEspecialidadLabel').html(
                     '<i class="fa fa-plus-circle" style="margin-right: 6px;"></i> Nueva Especialidad');
             });
@@ -220,7 +227,6 @@
                 $('#esp_nombre').val(btn.data('nombre'));
                 $('#esp_figura').val(btn.data('figura'));
                 $('#esp_abreviatura').val(btn.data('abreviatura'));
-                $('#esp_orden').val(btn.data('orden') ?? 0);
 
                 $('#modalEspecialidadLabel').html(
                     '<i class="fa fa-pencil" style="margin-right: 6px;"></i> Editar Especialidad');
@@ -238,47 +244,50 @@
                 const urlDestino = id !== '' ? `${baseUrl}/${id}/update` : baseUrl;
 
                 fetch(urlDestino, {
-                    method: 'POST',
-                    body: formData,
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                })
-                .then(async res => {
-                    const texto = await res.text();
-                    try {
-                        return JSON.parse(texto);
-                    } catch (err) {
-                        console.error(`HTTP ${res.status} en ${urlDestino}:`, texto);
-                        Swal.fire({
-                            icon: 'error',
-                            title: `Error del Servidor (HTTP ${res.status})`,
-                            html: `<div style="max-height:200px; overflow:auto; text-align:left; font-size:12px;">${texto}</div>`
-                        });
-                        return null;
-                    }
-                })
-                .then(data => {
-                    if (!data) return;
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(async res => {
+                        const texto = await res.text();
+                        try {
+                            return JSON.parse(texto);
+                        } catch (err) {
+                            console.error(`HTTP ${res.status} en ${urlDestino}:`, texto);
+                            Swal.fire({
+                                icon: 'error',
+                                title: `Error del Servidor (HTTP ${res.status})`,
+                                html: `<div style="max-height:200px; overflow:auto; text-align:left; font-size:12px;">${texto}</div>`
+                            });
+                            return null;
+                        }
+                    })
+                    .then(data => {
+                        if (!data) return;
 
-                    if (data.success || data.ok) {
-                        $('#modalEspecialidad').modal('hide');
-                        Swal.fire({
-                            icon: 'success',
-                            title: '¡Completado!',
-                            text: data.mensaje || 'Especialidad guardada correctamente.',
-                            timer: 1400,
-                            showConfirmButton: false
-                        }).then(() => location.reload());
-                    } else if (data.errors) {
-                        const primerError = Object.values(data.errors)[0];
-                        Swal.fire('Validación', primerError, 'warning');
-                    } else {
-                        Swal.fire('Atención', data.mensaje || 'Verifica los datos ingresados.', 'warning');
-                    }
-                })
-                .catch(err => {
-                    console.error('Error de red:', err);
-                    Swal.fire('Error de Red', err.message, 'error');
-                });
+                        if (data.success || data.ok) {
+                            $('#modalEspecialidad').modal('hide');
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Completado!',
+                                text: data.mensaje || 'Especialidad guardada correctamente.',
+                                timer: 1400,
+                                showConfirmButton: false
+                            }).then(() => location.reload());
+                        } else if (data.errors) {
+                            const primerError = Object.values(data.errors)[0];
+                            Swal.fire('Validación', primerError, 'warning');
+                        } else {
+                            Swal.fire('Atención', data.mensaje || 'Verifica los datos ingresados.',
+                                'warning');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error de red:', err);
+                        Swal.fire('Error de Red', err.message, 'error');
+                    });
             });
 
             // 5. ELIMINAR ESPECIALIDAD CON SWEETALERT2
@@ -299,38 +308,95 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         fetch(urlEliminar, {
-                            method: 'POST',
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                        })
-                        .then(async res => {
-                            const texto = await res.text();
-                            try {
-                                return JSON.parse(texto);
-                            } catch (e) {
-                                console.error(`HTTP ${res.status} en ${urlEliminar}:`, texto);
-                                throw new Error('Respuesta inválida del servidor');
-                            }
-                        })
-                        .then(data => {
-                            if (data.success || data.ok) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: '¡Eliminada!',
-                                    text: data.mensaje || 'La especialidad fue eliminada.',
-                                    timer: 1300,
-                                    showConfirmButton: false
-                                }).then(() => location.reload());
-                            } else {
-                                Swal.fire('No se puede eliminar', data.mensaje || 'Error al eliminar el registro.', 'error');
-                            }
-                        })
-                        .catch(err => {
-                            console.error('Error al eliminar:', err);
-                            Swal.fire('Error', 'Ocurrió un problema de conexión con el servidor.', 'error');
-                        });
+                                method: 'POST',
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            })
+                            .then(async res => {
+                                const texto = await res.text();
+                                try {
+                                    return JSON.parse(texto);
+                                } catch (e) {
+                                    console.error(`HTTP ${res.status} en ${urlEliminar}:`,
+                                        texto);
+                                    throw new Error('Respuesta inválida del servidor');
+                                }
+                            })
+                            .then(data => {
+                                if (data.success || data.ok) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: '¡Eliminada!',
+                                        text: data.mensaje ||
+                                            'La especialidad fue eliminada.',
+                                        timer: 1300,
+                                        showConfirmButton: false
+                                    }).then(() => location.reload());
+                                } else {
+                                    Swal.fire('No se puede eliminar', data.mensaje ||
+                                        'Error al eliminar el registro.', 'error');
+                                }
+                            })
+                            .catch(err => {
+                                console.error('Error al eliminar:', err);
+                                Swal.fire('Error',
+                                    'Ocurrió un problema de conexión con el servidor.',
+                                    'error');
+                            });
                     }
                 });
             });
+
+            // 6. HACER SORTABLE LA TABLA DE ESPECIALIDADES
+            $('#tablaEspecialidades tbody').sortable({
+                placeholder: 'ui-state-highlight',
+                axis: 'y',
+                cursor: 'move',
+                items: 'tr[data-id]',
+                helper: function(e, tr) {
+                    const $originals = tr.children();
+                    const $helper = tr.clone();
+                    $helper.children().each(function(index) {
+                        $(this).width($originals.eq(index).width());
+                    });
+                    return $helper;
+                },
+                update: function() {
+                    const baseUrl = $('#form-especialidad').attr('action').replace(/\/$/, '');
+                    const ordenIds = [];
+
+                    // Actualizar números visualmente y recolectar IDs en el nuevo orden
+                    $('#tablaEspecialidades tbody tr[data-id]').each(function(index) {
+                        const nuevoOrden = index + 1;
+                        $(this).find('.badge-orden').text(nuevoOrden);
+                        $(this).find('.btn-editar-esp').data('orden', nuevoOrden);
+                        ordenIds.push($(this).data('id'));
+                    });
+
+                    fetch(`${baseUrl}/reordenar`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                orden: ordenIds
+                            })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (!data.success && !data.ok) {
+                                Swal.fire('Error', data.mensaje ||
+                                    'No se pudo actualizar el orden.', 'error');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error al reordenar especialidades:', err);
+                            Swal.fire('Error', 'Error de conexión al guardar el orden.', 'error');
+                        });
+                }
+            }).disableSelection();
         });
     </script>
 @endsection

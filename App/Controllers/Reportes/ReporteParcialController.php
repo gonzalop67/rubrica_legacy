@@ -19,7 +19,7 @@ class ReporteParcialController extends Controller
 
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Reporte Consolidado por Parcial';
+        $title            = 'Reporte Consolidado por Parcial';
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
         $model     = new ReporteParcialModel();

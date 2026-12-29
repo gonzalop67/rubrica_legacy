@@ -19,7 +19,7 @@ class ReporteSubperiodoController extends Controller
 
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Reportes de Subperiodo a Excel';
+        $title            = 'Reportes de Subperiodo a Excel';
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
         $model     = new ReporteSubperiodoModel();

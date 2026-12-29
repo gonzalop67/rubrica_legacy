@@ -144,16 +144,11 @@
                         </div>
 
                         <div class="row">
-                            <div class="form-group col-md-8">
+                            <div class="form-group col-md-12">
                                 <label for="par_nombre">Paralelo (Letra / Código) <span
                                         class="text-danger">*</span></label>
                                 <input type="text" class="form-control text-uppercase" name="pa_nombre"
                                     id="par_nombre" placeholder="Ej: A, B, C..." required maxlength="5">
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label for="par_orden">Orden</label>
-                                <input type="number" class="form-control" name="pa_orden" id="par_orden"
-                                    value="1" min="0">
                             </div>
                         </div>
                     </div>
@@ -202,7 +197,6 @@
 
                 $('#paralelo_id').val('');
                 const totalFilas = $('#tablaParalelos tbody tr[data-id]').length;
-                $('#par_orden').val(totalFilas + 1);
                 $('#modalParaleloLabel').html(
                     '<i class="fa fa-plus-circle" style="margin-right: 6px;"></i> Nuevo Paralelo');
             });
@@ -215,7 +209,6 @@
                 $('#par_curso').val(btn.data('curso-id'));
                 $('#par_jornada').val(btn.data('jornada-id'));
                 $('#par_nombre').val(btn.data('nombre'));
-                $('#par_orden').val(btn.data('orden') ?? 1);
 
                 $('#modalParaleloLabel').html(
                     '<i class="fa fa-pencil" style="margin-right: 6px;"></i> Editar Paralelo');

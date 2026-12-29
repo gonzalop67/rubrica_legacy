@@ -39,13 +39,19 @@ class EspecialidadController extends Controller
         // Respaldo para columna legacy id_tipo_educacion si sigue siendo NOT NULL
         $tipoEducacionRespaldo = $this->obtenerTipoEducacionRespaldo();
 
+        // Calcular automáticamente el siguiente secuencial
+        $resOrden = $this->especialidadModel->query(
+            "SELECT IFNULL(MAX(es_orden), 0) + 1 AS siguiente_orden FROM sw_especialidad"
+        )->first();
+        $siguienteOrden = (int) ($resOrden['siguiente_orden'] ?? 1);
+
         $datos = [
             'subnivel_id'       => (int) $input['subnivel_id'],
             'id_tipo_educacion' => $tipoEducacionRespaldo,
             'es_nombre'         => mb_substr(preg_replace('/\s+/', ' ', trim($input['nombre'])), 0, 64, 'UTF-8'),
             'es_figura'         => mb_substr(preg_replace('/\s+/', ' ', trim($input['figura'])), 0, 50, 'UTF-8'),
             'es_abreviatura'    => mb_substr(mb_strtoupper(trim($input['abreviatura']), 'UTF-8'), 0, 50, 'UTF-8'),
-            'es_orden'          => (int) ($input['orden'] ?? 0)
+            'es_orden'          => $siguienteOrden
         ];
 
         try {
@@ -83,17 +89,21 @@ class EspecialidadController extends Controller
         $nombre      = mb_substr(preg_replace('/\s+/', ' ', trim($input['nombre'])), 0, 64, 'UTF-8');
         $figura      = mb_substr(preg_replace('/\s+/', ' ', trim($input['figura'])), 0, 50, 'UTF-8');
         $abreviatura = mb_substr(mb_strtoupper(trim($input['abreviatura']), 'UTF-8'), 0, 50, 'UTF-8');
-        $orden       = (int) ($input['orden'] ?? 0);
 
         try {
             $this->especialidadModel->beginTransaction();
 
+            // No tocamos es_orden al actualizar para respetar el orden establecido por drag & drop
             $sql = "UPDATE sw_especialidad 
-                    SET subnivel_id = ?, es_nombre = ?, es_figura = ?, es_abreviatura = ?, es_orden = ?
-                    WHERE id_especialidad = ?";
+                       SET subnivel_id = ?, es_nombre = ?, es_figura = ?, es_abreviatura = ?
+                     WHERE id_especialidad = ?";
             $this->especialidadModel->query($sql, [
-                $subnivelId, $nombre, $figura, $abreviatura, $orden, $idEspecialidad
-            ], 'isssii');
+                $subnivelId,
+                $nombre,
+                $figura,
+                $abreviatura,
+                $idEspecialidad
+            ], 'isssi');
 
             $this->especialidadModel->commit();
 
@@ -137,5 +147,53 @@ class EspecialidadController extends Controller
     {
         $res = $this->especialidadModel->query("SELECT id_tipo_educacion FROM sw_tipo_educacion ORDER BY id_tipo_educacion DESC LIMIT 1")->get();
         return !empty($res) ? (int) $res[0]['id_tipo_educacion'] : 1;
+    }
+
+    /**
+     * Actualiza el orden secuencial (es_orden) de las especialidades mediante drag & drop.
+     */
+    public function reordenar()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $payload = json_decode(file_get_contents('php://input'), true);
+        $ordenIds = $payload['orden'] ?? [];
+
+        if (empty($ordenIds) || !is_array($ordenIds)) {
+            return json_encode([
+                'success' => false,
+                'mensaje' => 'No se recibió una lista válida de especialidades para ordenar.'
+            ]);
+        }
+
+        try {
+            $this->especialidadModel->beginTransaction();
+
+            foreach ($ordenIds as $index => $idEspecialidad) {
+                $nuevoOrden = $index + 1;
+                $id = (int) $idEspecialidad;
+
+                if ($id > 0) {
+                    $this->especialidadModel->query(
+                        "UPDATE sw_especialidad SET es_orden = ? WHERE id_especialidad = ?",
+                        [$nuevoOrden, $id],
+                        'ii'
+                    );
+                }
+            }
+
+            $this->especialidadModel->commit();
+
+            return json_encode([
+                'success' => true,
+                'mensaje' => 'Orden de especialidades actualizado correctamente.'
+            ]);
+        } catch (\Throwable $e) {
+            $this->especialidadModel->rollBack();
+            return json_encode([
+                'success' => false,
+                'mensaje' => 'Error al actualizar el orden: ' . $e->getMessage()
+            ]);
+        }
     }
 }

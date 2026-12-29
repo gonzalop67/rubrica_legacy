@@ -19,7 +19,7 @@ class ReporteAnualController extends Controller
 
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Reporte Anual a Excel';
+        $title            = 'Reporte Anual a Excel';
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 
         $model     = new ReporteAnualModel();

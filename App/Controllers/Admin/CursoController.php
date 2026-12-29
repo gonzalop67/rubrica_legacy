@@ -36,6 +36,12 @@ class CursoController extends Controller
             ]);
         }
 
+        // Calcular automáticamente el siguiente secuencial de cu_orden
+        $resOrden = $this->cursoModel->query(
+            "SELECT IFNULL(MAX(cu_orden), 0) + 1 AS siguiente_orden FROM sw_curso"
+        )->first();
+        $siguienteOrden = (int) ($resOrden['siguiente_orden'] ?? 1);
+
         $nombreLimpio = mb_substr(preg_replace('/\s+/', ' ', trim($input['nombre'])), 0, 64, 'UTF-8');
         $shortName    = mb_substr(preg_replace('/\s+/', ' ', trim($input['shortname'] ?? $nombreLimpio)), 0, 64, 'UTF-8');
         $abreviatura  = mb_substr(mb_strtoupper(trim($input['abreviatura']), 'UTF-8'), 0, 24, 'UTF-8');
@@ -45,7 +51,7 @@ class CursoController extends Controller
             'cu_nombre'         => $nombreLimpio,
             'cu_shortname'      => $shortName,
             'cu_abreviatura'    => $abreviatura,
-            'cu_orden'          => (int) ($input['orden'] ?? 1),
+            'cu_orden'          => $siguienteOrden,
             'id_curso_superior' => (int) ($input['id_curso_superior'] ?? 0)
         ];
 
@@ -84,18 +90,22 @@ class CursoController extends Controller
         $nombreLimpio   = mb_substr(preg_replace('/\s+/', ' ', trim($input['nombre'])), 0, 64, 'UTF-8');
         $shortName      = mb_substr(preg_replace('/\s+/', ' ', trim($input['shortname'] ?? $nombreLimpio)), 0, 64, 'UTF-8');
         $abreviatura    = mb_substr(mb_strtoupper(trim($input['abreviatura']), 'UTF-8'), 0, 24, 'UTF-8');
-        $orden          = (int) ($input['orden'] ?? 1);
         $cursoSuperior  = (int) ($input['id_curso_superior'] ?? 0);
 
         try {
             $this->cursoModel->beginTransaction();
 
             $sql = "UPDATE sw_curso 
-                    SET id_especialidad = ?, cu_nombre = ?, cu_shortname = ?, cu_abreviatura = ?, cu_orden = ?, id_curso_superior = ?
-                    WHERE id_curso = ?";
+                       SET id_especialidad = ?, cu_nombre = ?, cu_shortname = ?, cu_abreviatura = ?, id_curso_superior = ?
+                     WHERE id_curso = ?";
             $this->cursoModel->query($sql, [
-                $especialidadId, $nombreLimpio, $shortName, $abreviatura, $orden, $cursoSuperior, $idCurso
-            ], 'isssiii');
+                $especialidadId,
+                $nombreLimpio,
+                $shortName,
+                $abreviatura,
+                $cursoSuperior,
+                $idCurso
+            ], 'isssii');
 
             $this->cursoModel->commit();
 

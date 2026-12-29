@@ -1,7 +1,7 @@
 <?php
 session_start();
 header('Content-Type: text/html; charset=utf-8'); // Devolvemos HTML puro para el div responsive
-require_once '../scripts/clases/class.mysql.php';
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 $db = new MySQL();
 
 // 1. Capturar variables del POST
@@ -176,7 +176,7 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                         <b><?php echo strtoupper($p['nombre']); ?></b>
                     </th>
                 <?php endforeach; ?>
-                <th scope="col" rowspan="3" style="vertical-align: middle; background-color: #555299; width: 10%;">EVALUACIÓN FINAL</th>
+                <th scope="col" rowspan="3" style="vertical-align: middle; background-color: #555299; width: 10%;">PROMEDIO FINAL</th>
             </tr>
 
             <!-- Fila Cabecera 2: Aportes (Parciales Cualitativos) -->
@@ -349,7 +349,7 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                         }
                     endforeach;
 
-                    // 3. EVALUACIÓN FINAL ANUAL
+                    // 3. PROMEDIO FINAL ANUAL
                     $prom_final_num = ($cant_periodos_num > 0) ? truncarDosDecimales($suma_periodos_num / $cant_periodos_num) : 0;
                     $letra_prom_final = numeroALetraCualitativo($prom_final_num);
                     $color_prom_final = $escala_ecuador[$letra_prom_final]['color'] ?? '#777';

@@ -1,7 +1,7 @@
 <?php
 // Indicamos que la salida estricta será formato JSON
 header('Content-Type: application/json; charset=utf-8');
-require_once("../scripts/clases/class.mysql.php");
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 $db = new MySQL();
 
 // ini_set('session.cookie_samesite', 'Lax');

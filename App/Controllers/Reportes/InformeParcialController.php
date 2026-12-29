@@ -10,7 +10,7 @@ class InformeParcialController extends Controller
 {
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Informes Parciales';
+        $title            = 'Informes Parciales';
         $idUsuario        = (int) ($_SESSION['id_usuario'] ?? 0);
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 

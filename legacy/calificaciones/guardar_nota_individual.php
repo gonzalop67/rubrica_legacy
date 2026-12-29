@@ -3,7 +3,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 // 2. Incluir e inicializar tu clase de conexión (Ajusta la ruta según tu proyecto)
-require_once '../scripts/clases/class.mysql.php';
+require_once __DIR__ . '/../scripts/clases/class.mysql.php';
 $db = new MySQL(); // Creamos la instancia según tu clase
 
 // 3. Capturar, limpiar y sanitizar las variables recibidas usando tu método '$db->filtrar()'

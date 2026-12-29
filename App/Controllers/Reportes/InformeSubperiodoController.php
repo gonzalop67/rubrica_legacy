@@ -10,7 +10,7 @@ class InformeSubperiodoController extends Controller
 {
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Informe por Subperíodo';
+        $title            = 'Informe por Subperíodo';
         $idUsuario        = (int) ($_SESSION['id_usuario'] ?? 0);
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 

@@ -44,7 +44,14 @@ if ($db->num_rows($result) > 0) {
         $id_paralelo = $dato['id_paralelo'];
         $nombre_paralelo = $dato['paralelo'];
 
-        $consulta = $db->consulta("SELECT us_titulo, us_fullname FROM sw_paralelo_tutor pt, sw_paralelo p, sw_usuario u WHERE p.id_paralelo = pt.id_paralelo AND u.id_usuario = pt.id_usuario AND pt.id_periodo_lectivo = $id_periodo_lectivo AND pt.id_paralelo = $id_paralelo");
+        $consulta = $db->consulta("SELECT pe.titulo AS us_titulo, 
+                                          pe.nombre_completo AS us_fullname 
+                                     FROM sw_paralelo_tutor pt
+                                    INNER JOIN sw_paralelo p ON p.id_paralelo = pt.id_paralelo
+                                    INNER JOIN sw_usuario u ON u.id_usuario = pt.id_usuario
+                                    INNER JOIN sw_persona pe ON pe.id_persona = u.persona_id
+                                    WHERE pt.id_periodo_lectivo = $id_periodo_lectivo 
+                                      AND pt.id_paralelo = $id_paralelo");
 
         if ($db->num_rows($consulta) > 0) {
             $record = $db->fetch_assoc($consulta);

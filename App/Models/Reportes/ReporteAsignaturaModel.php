@@ -34,26 +34,27 @@ class ReporteAsignaturaModel extends Model
     {
         return $this->query(
             "SELECT c.cu_nombre, 
-                    p.pa_nombre, 
-                    e.es_figura, 
-                    j.jo_nombre,
-                    a.as_nombre,
-                    pl.pe_anio_inicio,
-                    pl.pe_anio_fin,
-                    pl.pe_fecha_inicio,
-                    pl.pe_fecha_fin,
-                    TRIM(CONCAT(COALESCE(u.us_titulo, ''), ' ', COALESCE(u.us_apellidos, ''), ' ', COALESCE(u.us_nombres, ''))) AS docente
-               FROM sw_paralelo p
-              INNER JOIN sw_curso c ON p.id_curso = c.id_curso
-              INNER JOIN sw_especialidad e ON c.id_especialidad = e.id_especialidad
-              INNER JOIN sw_jornada j ON j.id_jornada = p.id_jornada
-              INNER JOIN sw_periodo_lectivo pl ON pl.id_periodo_lectivo = p.id_periodo_lectivo
-              INNER JOIN sw_asignatura a ON a.id_asignatura = ?
-               LEFT JOIN sw_distributivo d ON (d.id_paralelo = p.id_paralelo AND d.id_asignatura = a.id_asignatura)
-               LEFT JOIN sw_usuario u ON d.id_usuario = u.id_usuario
-              WHERE p.id_paralelo = ?
-                AND p.id_periodo_lectivo = ?
-              LIMIT 1",
+                p.pa_nombre, 
+                e.es_figura, 
+                j.jo_nombre, 
+                a.as_nombre, 
+                pl.pe_anio_inicio, 
+                pl.pe_anio_fin, 
+                pl.pe_fecha_inicio, 
+                pl.pe_fecha_fin, 
+                TRIM(CONCAT(COALESCE(pe.titulo, ''), ' ', COALESCE(pe.nombre_completo, ''))) AS docente 
+            FROM sw_paralelo p 
+            INNER JOIN sw_curso c ON p.id_curso = c.id_curso 
+            INNER JOIN sw_especialidad e ON c.id_especialidad = e.id_especialidad 
+            INNER JOIN sw_jornada j ON j.id_jornada = p.id_jornada 
+            INNER JOIN sw_periodo_lectivo pl ON pl.id_periodo_lectivo = p.id_periodo_lectivo 
+            INNER JOIN sw_asignatura a ON a.id_asignatura = ? 
+            LEFT JOIN sw_distributivo d ON (d.id_paralelo = p.id_paralelo AND d.id_asignatura = a.id_asignatura) 
+            LEFT JOIN sw_usuario u ON d.id_usuario = u.id_usuario 
+            LEFT JOIN sw_persona pe ON u.persona_id = pe.id_persona 
+            WHERE p.id_paralelo = ? 
+            AND p.id_periodo_lectivo = ? 
+            LIMIT 1",
             [$idAsignatura, $idParalelo, $idPeriodoLectivo],
             'iii'
         )->first();
@@ -64,12 +65,13 @@ class ReporteAsignaturaModel extends Model
         return $this->query(
             "SELECT a.id_asignatura, 
                     a.as_nombre, 
-                    u.us_shortname
+                    COALESCE(NULLIF(pe.nombre_corto, ''), pe.nombre_completo) AS us_shortname
                FROM sw_paralelo p
               INNER JOIN sw_asignatura_curso ac ON p.id_curso = ac.id_curso
               INNER JOIN sw_asignatura a ON ac.id_asignatura = a.id_asignatura
                LEFT JOIN sw_distributivo d ON (d.id_paralelo = p.id_paralelo AND d.id_asignatura = a.id_asignatura)
                LEFT JOIN sw_usuario u ON d.id_usuario = u.id_usuario
+               LEFT JOIN sw_persona pe ON u.persona_id = pe.id_persona
               WHERE p.id_paralelo = ?
                 AND ac.id_periodo_lectivo = ?
                 AND a.id_tipo_asignatura = 1

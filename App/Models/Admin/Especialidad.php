@@ -36,7 +36,7 @@ class Especialidad extends Model
                     sn.nombre AS subnivel_nombre
                 FROM sw_especialidad e
                 LEFT JOIN sw_sub_nivel_educacion sn ON sn.id = e.subnivel_id
-                ORDER BY sn.orden ASC, e.es_orden ASC, e.es_nombre ASC";
+                ORDER BY e.es_orden ASC";
 
         $stmt = $this->connection->prepare($sql);
         if (!$stmt) {

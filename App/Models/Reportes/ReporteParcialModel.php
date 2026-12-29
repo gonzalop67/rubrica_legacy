@@ -154,13 +154,14 @@ class ReporteParcialModel extends Model
     public function obtenerDocentesParalelo(int $idPeriodoLectivo, int $idCurso, int $idParalelo): array
     {
         return $this->query(
-            "SELECT u.us_titulo, 
-                    u.us_apellidos, 
-                    u.us_nombres, 
+            "SELECT pe.titulo AS us_titulo, 
+                    CONCAT_WS(' ', pe.primer_apellido, pe.segundo_apellido) AS us_apellidos, 
+                    CONCAT_WS(' ', pe.primer_nombre, pe.segundo_nombre) AS us_nombres, 
                     a.as_nombre
                FROM sw_distributivo di
               INNER JOIN sw_asignatura_curso ac ON ac.id_asignatura = di.id_asignatura
               INNER JOIN sw_usuario u ON u.id_usuario = di.id_usuario
+              INNER JOIN sw_persona pe ON pe.id_persona = u.persona_id
               INNER JOIN sw_asignatura a ON a.id_asignatura = di.id_asignatura
               WHERE ac.id_periodo_lectivo = ?
                 AND ac.id_curso = ?

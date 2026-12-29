@@ -10,7 +10,7 @@ class InformeAnualController extends Controller
 {
     public function index()
     {
-        $title            = $_SESSION['titulo_pagina'] ?? 'Informe Anual de Aprendizajes';
+        $title            = 'Informe Anual de Aprendizajes';
         $idUsuario        = (int) ($_SESSION['id_usuario'] ?? 0);
         $idPeriodoLectivo = (int) ($_SESSION['id_periodo_lectivo'] ?? 0);
 

@@ -673,7 +673,7 @@ $(document).ready(function () {
 
 function verificarConfiguracionCopiarPegar() {
     $.ajax({
-        url: "calificaciones/obtener_estado_copiar_y_pegar.php",
+        url: `${base_url}/gestionar-calificaciones/estado-copiar-pegar`,
         type: "POST",
         dataType: "json"
     })
@@ -692,7 +692,7 @@ function cargarParalelosYAsignaturasDocente() {
     $cboParalelos.empty();
 
     $.ajax({
-        url: "calificaciones/cargar_paralelos_docente.php",
+        url: `${base_url}/gestionar-calificaciones/paralelos-docente`,
         type: "POST",
         dataType: "json",
         data: { _t: Date.now() }
@@ -756,7 +756,7 @@ function obtenerNominaEstudiantes(id_paralelo, idAsignatura, tipoAsignatura) {
         }
     });
 
-    $.post("calificaciones/cargar_estudiantes.php", {
+    $.post(`${base_url}/gestionar-calificaciones/cargar-estudiantes`, {
         id_paralelo: id_paralelo,
         id_asignatura: idAsignatura,
         id_tipo_asignatura: tipoAsignatura
@@ -900,7 +900,7 @@ function guardarTabla() {
     var id_asignatura = $("#id_asignatura").val();
 
     $.ajax({
-        url: "calificaciones/guardar_notas_masivo.php",
+        url: `${base_url}/gestionar-calificaciones/guardar-masivo`,
         type: "POST",
         dataType: "json",
         data: {
@@ -960,7 +960,7 @@ function ejecutarGuardadoAjax($element, nota) {
     if ($element.hasClass('moving-focus')) {
         $element.css('border-bottom', '2px solid #f39c12');
         $.ajax({
-            url: "calificaciones/guardar_nota_individual.php",
+            url: `${base_url}/gestionar-calificaciones/guardar-individual`,
             type: "POST",
             dataType: "json",
             data: {
@@ -995,7 +995,7 @@ function ejecutarGuardadoAjax($element, nota) {
     $element.css('border-bottom', '2px solid #f39c12');
 
     $.ajax({
-        url: "calificaciones/guardar_nota_individual.php",
+        url: `${base_url}/gestionar-calificaciones/guardar-individual`,
         type: "POST",
         dataType: "json",
         data: {
