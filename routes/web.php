@@ -32,6 +32,7 @@ use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
 use App\Controllers\Docente\HorarioDocenteController;
 use App\Controllers\LoginController;
+use App\Controllers\PerfilController;
 use App\Controllers\Reportes\InformeAnualController;
 use App\Controllers\Reportes\InformeParcialController;
 use App\Controllers\Reportes\InformeSubperiodoController;
@@ -55,6 +56,17 @@ require_once RAIZ_PROYECTO . '/Core/middlewares.php';
 // Route::get('/', [LoginController::class, 'showLoginForm']);
 Route::post('auth/login', [LoginController::class, 'login']);
 Route::get('auth/logout', [LoginController::class, 'logout']);
+
+// =========================================================================
+// 1.5. RUTAS DE CUENTA PERSONAL (Solo requieren sesión iniciada, sin menú)
+// =========================================================================
+Route::group(['middleware' => [$authMiddleware]], function () {
+    Route::group(['prefix' => 'mi-perfil'], function () {
+        Route::get('/', [PerfilController::class, 'index']);
+        Route::post('actualizar-datos', [PerfilController::class, 'updateDatos']);
+        Route::post('actualizar-clave', [PerfilController::class, 'updatePassword']);
+    });
+});
 
 // =========================================================================
 // 2. SISTEMA PROTEGIDO (Valida Sesión + Menú asignado en sw_menu_perfil)

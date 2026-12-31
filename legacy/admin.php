@@ -309,7 +309,10 @@ $nombreOfertaEducativa = $oferta_educativa?->nombre ?? 'Sin oferta asignada';
                 <b class="caret"></b>
               </a>
               <ul class="dropdown-menu">
-                <li><a href="admin.php?id_usuario=<?php echo encrypter::encrypt($id_usuario) ?>&id_perfil=<?php echo $id_perfil ?>&enlace=editar_perfil_usuario.php&nivel=0"><i class="fa fa-cogs" aria-hidden="true"></i> Editar Perfil de Usuario</a></li>
+                <?php
+                $baseProject = rtrim(preg_replace('#/(public|legacy).*$#', '', str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']))), '/');
+                ?>
+                <li><a href="<?php echo $baseProject; ?>/mi-perfil"><i class="fa fa-cogs" aria-hidden="true"></i> Editar Perfil de Usuario</a></li>
                 <li><a href="admin.php?id_usuario=<?php echo encrypter::encrypt($id_usuario) ?>&id_perfil=<?php echo $id_perfil ?>&enlace=comentarios.php&nivel=0"><i class="fa fa-comments-o" aria-hidden="true"></i> Comentarios</a></li>
 
                 <?php if ($nombrePerfil == "TUTOR" && $total_paralelos_tutor > 1) { ?>

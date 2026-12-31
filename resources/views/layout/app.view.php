@@ -41,7 +41,8 @@
     <link rel="stylesheet" href="{{ $assetBase }}/public/dist/css/AdminLTE.min.css">
 
     <link rel="stylesheet" href="{{ $assetBase }}/public/dist/css/skins/skin-blue.min.css">
-    <link rel="stylesheet" href="{{ $assetBase }}/public/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.min.css">
+    <link rel="stylesheet"
+        href="{{ $assetBase }}/public/assets/plugins/node_modules/sweetalert2/dist/sweetalert2.min.css">
     <link rel="stylesheet" href="{{ $assetBase }}/public/assets/datatables/datatables.css">
     <link rel="stylesheet" href="{{ $assetBase }}/public/estilos.css">
 
@@ -103,8 +104,75 @@
                                 <b class="caret"></b>
                             </a>
                             <ul class="dropdown-menu">
-                                <li><a href="{{ $assetBase }}/logout.php" class="btn-logout"><i
-                                            class="fa fa-sign-out" aria-hidden="true"></i> Salir</a>
+                                <li>
+                                    <a href="{{ $assetBase }}/mi-perfil">
+                                        <i class="fa fa-cogs" aria-hidden="true"></i> Editar Perfil de Usuario
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
+                                        href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=comentarios.php&nivel=0">
+                                        <i class="fa fa-comments-o" aria-hidden="true"></i> Comentarios
+                                    </a>
+                                </li>
+
+                                @php
+                                    $listaParalelosTutor =
+                                        $lista_paralelos_tutor ?? ($_SESSION['lista_paralelos_tutor'] ?? []);
+                                    $totalParalelosTutor = count($listaParalelosTutor);
+                                    $idParaleloTutor = $id_paralelo_tutor ?? ($_SESSION['id_paralelo_tutor'] ?? 0);
+                                @endphp
+
+                                @if (($nombrePerfil ?? '') === 'TUTOR' && $totalParalelosTutor > 1)
+                                    <li role="separator" class="divider"></li>
+                                    <li class="dropdown-header"
+                                        style="padding-left: 20px; font-weight: bold; color: #777;">
+                                        <i class="fa fa-exchange" aria-hidden="true"></i> Cambiar de Paralelo
+                                    </li>
+                                    @foreach ($listaParalelosTutor as $par)
+                                        @php
+                                            $esActivo = $par['id_paralelo'] == $idParaleloTutor;
+                                            $estiloActivo = $esActivo ? 'font-weight: bold; color: #3c8dbc;' : '';
+                                            $iconoCheck = $esActivo
+                                                ? 'fa fa-check text-blue'
+                                                : 'fa fa-circle-o text-gray';
+                                        @endphp
+                                        <li>
+                                            <a href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=dashboard.php&nivel=0&cambiar_id_paralelo={{ $par['id_paralelo'] }}"
+                                                style="{{ $estiloActivo }}">
+                                                <i class="{{ $iconoCheck }}"></i> {{ $par['cu_shortname'] }} -
+                                                {{ $par['pa_nombre'] }}
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                    <li role="separator" class="divider"></li>
+                                @endif
+
+                                @if (isset($_SESSION['perfiles_asociados']) && is_array($_SESSION['perfiles_asociados']))
+                                    @foreach ($_SESSION['perfiles_asociados'] as $perfilAsoc)
+                                        @if ($perfilAsoc['id_perfil'] != $idPerfil)
+                                            <li>
+                                                <a
+                                                    href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $perfilAsoc['id_perfil'] }}&enlace=dashboard.php&nivel=0">
+                                                    <i class="fa fa-user-secret" aria-hidden="true"></i> Cambiar a
+                                                    {{ $perfilAsoc['nombre_perfil'] }}
+                                                </a>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                @endif
+
+                                <li>
+                                    <a
+                                        href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=calificaciones/view_cambiar_periodo_lectivo.php&nivel=0">
+                                        <i class="fa fa-calendar-check-o" aria-hidden="true"></i> Cambiar Periodo
+                                    </a>
+                                </li>
+                                <li role="separator" class="divider"></li>
+                                <li>
+                                    <a href="{{ $assetBase }}/logout.php" class="btn-logout">
+                                        <i class="fa fa-sign-out" aria-hidden="true"></i> Salir
+                                    </a>
                                 </li>
                             </ul>
                         </li>
