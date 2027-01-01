@@ -31,6 +31,7 @@ use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
 use App\Controllers\Autoridad\HorarioSemanalController;
 use App\Controllers\Autoridad\InasistenciaController;
+use App\Controllers\Autoridad\ReporteParcialAutoridadController;
 use App\Controllers\Docente\AsistenciaDocenteController;
 use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
@@ -155,6 +156,13 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/update', [HorarioDefController::class, 'update']);
         Route::post(':id/delete', [HorarioDefController::class, 'destroy']);
     });
+
+    Route::group(['prefix' => 'reporte-parciales-autoridad'], function () {
+        Route::get('/', [ReporteParcialAutoridadController::class, 'index']);
+        Route::post('aportes', [ReporteParcialAutoridadController::class, 'aportes']);
+        Route::post('excel', [ReporteParcialAutoridadController::class, 'exportarExcel']);
+    });
+
 
     // ---------------------------------------------------------------------
     // B. PERFIL: ADMINISTRADOR (Seguridad, Estructura Académica y Mallas)
