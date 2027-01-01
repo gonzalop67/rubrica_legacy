@@ -32,6 +32,7 @@ use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
 use App\Controllers\Docente\HorarioDocenteController;
 use App\Controllers\LoginController;
+use App\Controllers\MensajeController;
 use App\Controllers\PerfilController;
 use App\Controllers\Reportes\InformeAnualController;
 use App\Controllers\Reportes\InformeParcialController;
@@ -65,6 +66,13 @@ Route::group(['middleware' => [$authMiddleware]], function () {
         Route::get('/', [PerfilController::class, 'index']);
         Route::post('actualizar-datos', [PerfilController::class, 'updateDatos']);
         Route::post('actualizar-clave', [PerfilController::class, 'updatePassword']);
+    });
+
+    Route::group(['prefix' => 'mensajes'], function () {
+        Route::get('/', [MensajeController::class, 'index']);
+        Route::post('conversacion', [MensajeController::class, 'listarConversacion']);
+        Route::post('enviar', [MensajeController::class, 'enviar']);
+        Route::post('navbar', [MensajeController::class, 'navbarMessages']);
     });
 });
 

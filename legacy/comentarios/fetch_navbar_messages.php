@@ -58,7 +58,7 @@ if ($id_usuario > 0) {
                     $texto_corto = (mb_strlen($row->mensaje, 'UTF-8') > 32) ? mb_substr($row->mensaje, 0, 32, 'UTF-8') . "..." : $row->mensaje;
                 ?>
                     <li><!-- start message -->
-                        <a href="admin.php?id_usuario=<?php echo encrypter::encrypt($id_usuario) ?>&id_perfil=<?php echo $id_perfil ?>&enlace=comentarios.php&nivel=0&id_receptor=<?php echo $row->emisor_id; ?>">
+                        <a href="mensajes?id_receptor=<?php echo $row->emisor_id; ?>">
                             <div class="pull-left">
                                 <img src="public/uploads/<?php echo htmlspecialchars($foto); ?>" class="img-circle" alt="User Image">
                             </div>
@@ -72,7 +72,7 @@ if ($id_usuario > 0) {
                 <?php } ?>
             </ul>
         </li>
-        <li class="footer"><a href="#">Ver todos los mensajes</a></li>
+        <li class="footer"><a href="mensajes">Ver todos los mensajes</a></li>
     </ul>
 
 <?php

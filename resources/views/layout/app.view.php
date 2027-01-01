@@ -86,6 +86,7 @@
                 </a>
                 <div class="navbar-custom-menu">
                     <ul class="nav navbar-nav">
+                        <li class="dropdown messages-menu" id="navbar-messages-container"></li>
                         <!-- ================================================================= -->
                         <!-- NUEVO: ACCESO DIRECTO PARA CAMBIAR PERIODO LECTIVO -->
                         <!-- ================================================================= -->
@@ -110,9 +111,8 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a
-                                        href="{{ $assetBase }}/admin.php?id_usuario={{ $idUsuarioEnc }}&id_perfil={{ $idPerfil }}&enlace=comentarios.php&nivel=0">
-                                        <i class="fa fa-comments-o" aria-hidden="true"></i> Comentarios
+                                    <a href="{{ $assetBase }}/mensajes">
+                                        <i class="fa fa-comments-o" aria-hidden="true"></i> Mensajes
                                     </a>
                                 </li>
 
@@ -314,6 +314,22 @@
             $(document).on('click', '.btn-logout', function() {
                 localStorage.removeItem('activeMenuUrl');
             });
+
+            function load_navbar_messages() {
+                fetch(`${base_url}/mensajes/navbar`, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(res => res.text())
+                    .then(html => {
+                        $('#navbar-messages-container').html(html);
+                    });
+            }
+
+            load_navbar_messages();
+            setInterval(load_navbar_messages, 10000);
         });
     </script>
 
