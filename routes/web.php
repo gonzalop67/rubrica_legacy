@@ -11,6 +11,7 @@ use App\Controllers\Admin\DistributivoController;
 use App\Controllers\Admin\EscalaController;
 use App\Controllers\Admin\EspecialidadController;
 use App\Controllers\Admin\ExportarCsvController;
+use App\Controllers\Admin\HorarioDefController;
 use App\Controllers\Admin\InstitucionController;
 use App\Controllers\Admin\MallaController;
 use App\Controllers\Admin\MenuController;
@@ -142,6 +143,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('listar', [DistributivoController::class, 'listar']);
         Route::post('/', [DistributivoController::class, 'store']);
         Route::post(':id/delete', [DistributivoController::class, 'destroy']);
+    });
+
+    Route::group(['prefix' => 'definir-horarios'], function () {
+        Route::get('/', [HorarioDefController::class, 'index']);
+        Route::post('paginar', [HorarioDefController::class, 'paginar']);
+        Route::get(':id/edit', [HorarioDefController::class, 'show']);
+        Route::post('/', [HorarioDefController::class, 'store']);
+        Route::post(':id/update', [HorarioDefController::class, 'update']);
+        Route::post(':id/delete', [HorarioDefController::class, 'destroy']);
     });
 
     // ---------------------------------------------------------------------

@@ -329,7 +329,7 @@
             }
 
             load_navbar_messages();
-            setInterval(load_navbar_messages, 10000);
+            // setInterval(load_navbar_messages, 10000);
         });
     </script>
 
