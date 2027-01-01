@@ -19,9 +19,26 @@ class AporteParaleloCierre extends Model
 
     /**
      * Lista los aportes y sus fechas de apertura/cierre para un período de evaluación y paralelo.
+     * Cierra automáticamente los aportes abiertos cuya fecha de cierre ya haya vencido.
      */
     public function getPorPeriodoYParalelo(int $idPeriodoEvaluacion, int $idParalelo): array
     {
+        date_default_timezone_set('America/Guayaquil');
+        $hoy = date('Y-m-d');
+
+        // 1. Cerrar automáticamente en BD los aportes vencidos que sigan marcados como 'A'
+        $sqlAutoCierre = "
+            UPDATE sw_aporte_paralelo_cierre ac
+            INNER JOIN sw_aporte_evaluacion a ON a.id_aporte_evaluacion = ac.id_aporte_evaluacion
+               SET ac.ap_estado = 'C'
+             WHERE a.id_periodo_evaluacion = ?
+               AND ac.id_paralelo = ?
+               AND ac.ap_estado = 'A'
+               AND DATE(ac.ap_fecha_cierre) < ?
+        ";
+        $this->query($sqlAutoCierre, [$idPeriodoEvaluacion, $idParalelo, $hoy], 'iis');
+
+        // 2. Consultar y devolver los registros ya sincronizados
         $sql = "
             SELECT 
                 a.id_aporte_evaluacion,
@@ -34,7 +51,7 @@ class AporteParaleloCierre extends Model
             INNER JOIN sw_aporte_paralelo_cierre ac ON a.id_aporte_evaluacion = ac.id_aporte_evaluacion
             WHERE a.id_periodo_evaluacion = ?
               AND ac.id_paralelo = ?
-            ORDER BY a.id_aporte_evaluacion ASC
+            ORDER BY a.ap_orden ASC, a.id_aporte_evaluacion ASC
         ";
 
         return $this->query($sql, [$idPeriodoEvaluacion, $idParalelo], 'ii')->get();

@@ -124,6 +124,23 @@ class Calificacion extends Model
      */
     public function obtenerEstructuraAcademica(int $idPeriodoLectivo, int $idParalelo, int $idAsignatura, int $idTipoAsignatura, bool $insumosPorAsignatura): array
     {
+        date_default_timezone_set('America/Guayaquil');
+        $hoy = date('Y-m-d');
+
+        // 1. Cerrar automáticamente en BD los aportes abiertos cuya fecha de cierre ya venció
+        $this->query(
+            "UPDATE sw_aporte_paralelo_cierre apc
+         INNER JOIN sw_aporte_evaluacion a ON a.id_aporte_evaluacion = apc.id_aporte_evaluacion
+         INNER JOIN sw_periodo_evaluacion pe ON pe.id_periodo_evaluacion = a.id_periodo_evaluacion
+                SET apc.ap_estado = 'C'
+              WHERE pe.id_periodo_lectivo = ?
+                AND apc.id_paralelo = ?
+                AND apc.ap_estado = 'A'
+                AND DATE(apc.ap_fecha_cierre) < ?",
+            [$idPeriodoLectivo, $idParalelo, $hoy],
+            'iis'
+        );
+
         $esCualitativa = ($idTipoAsignatura !== 1);
         $estructura = [];
 
@@ -216,6 +233,9 @@ class Calificacion extends Model
     /**
      * Obtiene estudiantes matriculados activos y precarga sus calificaciones en caché.
      */
+    /**
+     * Obtiene estudiantes matriculados activos y precarga sus calificaciones, comportamiento y autorizaciones en caché.
+     */
     public function obtenerEstudiantesYNotas(int $idParalelo, int $idAsignatura, int $idTipoAsignatura): array
     {
         $estudiantes = $this->query(
@@ -271,10 +291,25 @@ class Calificacion extends Model
             $cacheComportamiento[(int)$c['id_estudiante']][(int)$c['id_aporte_evaluacion']] = $c['co_cualitativa'];
         }
 
+        // Precargar autorizaciones extraordinarias concedidas por la Autoridad para este paralelo
+        $cacheAutorizaciones = [];
+        $authRows = $this->query(
+            "SELECT id_estudiante, id_aporte_evaluacion 
+               FROM sw_autorizacion 
+              WHERE id_paralelo = ?",
+            [$idParalelo],
+            'i'
+        )->get();
+
+        foreach ($authRows as $au) {
+            $cacheAutorizaciones[(int)$au['id_estudiante']][(int)$au['id_aporte_evaluacion']] = true;
+        }
+
         return [
             'estudiantes'    => $estudiantes,
             'notas'          => $cacheNotas,
-            'comportamiento' => $cacheComportamiento
+            'comportamiento' => $cacheComportamiento,
+            'autorizaciones' => $cacheAutorizaciones
         ];
     }
 

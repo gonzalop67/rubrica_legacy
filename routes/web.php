@@ -27,6 +27,7 @@ use App\Controllers\Admin\TareaController;
 use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
+use App\Controllers\Autoridad\AutorizarController;
 use App\Controllers\Docente\AsistenciaDocenteController;
 use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
@@ -123,6 +124,24 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post('asignaturas', [ReporteAsignaturaController::class, 'listarAsignaturas']);
         Route::post('tabla', [ReporteAsignaturaController::class, 'obtenerTabla']);
         Route::get('excel', [ReporteAsignaturaController::class, 'exportarExcel']);
+    });
+
+    Route::group(['prefix' => 'gestion-mallas'], function () {
+        Route::get('/', [MallaController::class, 'index']);
+        Route::post('listar', [MallaController::class, 'listar']);
+        Route::post('asignaturas', [MallaController::class, 'asignaturasPorCurso']);
+        Route::post('/', [MallaController::class, 'store']);
+        Route::get(':id/edit', [MallaController::class, 'show']);
+        Route::post(':id/update', [MallaController::class, 'update']);
+        Route::post(':id/delete', [MallaController::class, 'destroy']);
+    });
+
+    Route::group(['prefix' => 'gestionar-distributivo'], function () {
+        Route::get('/', [DistributivoController::class, 'index']);
+        Route::post('asignaturas-por-paralelo', [DistributivoController::class, 'asignaturasPorParalelo']);
+        Route::post('listar', [DistributivoController::class, 'listar']);
+        Route::post('/', [DistributivoController::class, 'store']);
+        Route::post(':id/delete', [DistributivoController::class, 'destroy']);
     });
 
     // ---------------------------------------------------------------------
@@ -308,24 +327,6 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post(':id/delete', [ParaleloController::class, 'destroy']);
         });
 
-        Route::group(['prefix' => 'gestion-mallas'], function () {
-            Route::get('/', [MallaController::class, 'index']);
-            Route::post('listar', [MallaController::class, 'listar']);
-            Route::post('asignaturas', [MallaController::class, 'asignaturasPorCurso']);
-            Route::post('/', [MallaController::class, 'store']);
-            Route::get(':id/edit', [MallaController::class, 'show']);
-            Route::post(':id/update', [MallaController::class, 'update']);
-            Route::post(':id/delete', [MallaController::class, 'destroy']);
-        });
-
-        Route::group(['prefix' => 'gestionar-distributivo'], function () {
-            Route::get('/', [DistributivoController::class, 'index']);
-            Route::post('asignaturas-por-paralelo', [DistributivoController::class, 'asignaturasPorParalelo']);
-            Route::post('listar', [DistributivoController::class, 'listar']);
-            Route::post('/', [DistributivoController::class, 'store']);
-            Route::post(':id/delete', [DistributivoController::class, 'destroy']);
-        });
-
         Route::group(['prefix' => 'gestion-escalas'], function () {
             Route::get('/', [EscalaController::class, 'index']);
             Route::get(':id/detalles', [EscalaController::class, 'listarDetalles']);
@@ -499,6 +500,19 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('reporte-excel', [CalificacionController::class, 'reporteExcel']);
         });
     });
+
+    // ---------------------------------------------------------------------
+    // PERFIL: AUTORIDAD
+    // ---------------------------------------------------------------------
+    Route::group(['middleware' => [$soloPerfil('Autoridad')]], function () {
+        Route::group(['prefix' => 'autorizar'], function () {
+            Route::get('/', [AutorizarController::class, 'index']);
+            Route::post('aportes', [AutorizarController::class, 'aportesPorParalelo']);
+            Route::post('estudiantes', [AutorizarController::class, 'estudiantes']);
+            Route::post('actualizar', [AutorizarController::class, 'actualizarEstado']);
+        });
+    });
+
     // Route::group(['middleware' => [$soloPerfil('Tutor')]], function () {
     //     // ...rutas...
     // });    

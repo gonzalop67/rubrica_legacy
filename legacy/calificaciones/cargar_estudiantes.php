@@ -239,6 +239,14 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                 'S/N' => ['color' => '#cccccc']
             ];
 
+            $cache_autorizaciones = [];
+            $res_auth = $db->consulta("SELECT id_estudiante, id_aporte_evaluacion FROM sw_autorizacion WHERE id_paralelo = $id_paralelo");
+            if ($res_auth) {
+                while ($au = $db->fetch_object($res_auth)) {
+                    $cache_autorizaciones[(int)$au->id_estudiante][(int)$au->id_aporte_evaluacion] = true;
+                }
+            }
+
             $contador_nro = 1;
             while ($estudiante = $db->fetch_object($res_estudiantes)):
                 $id_est_actual = $estudiante->id_estudiante;
@@ -259,11 +267,18 @@ function generarTablaCualitativa($db, $estructura, $res_estudiantes, $cache_nota
                         $suma_factor_periodo = 0;
 
                         foreach ($p['aportes'] as $a):
-                            $estado_aporte = isset($a['estado']) ? strtoupper(trim($a['estado'])) : 'A';
-                            $esta_cerrado  = ($estado_aporte === 'C');
+                            $estado_aporte   = isset($a['estado']) ? strtoupper(trim($a['estado'])) : 'A';
+                            $es_cerrado_bd   = ($estado_aporte === 'C');
+                            $esta_autorizado = isset($cache_autorizaciones[(int)$id_est_actual][(int)$a['id']]);
+                            $esta_cerrado    = ($es_cerrado_bd && !$esta_autorizado);
 
                             $input_disabled  = $esta_cerrado ? 'disabled' : '';
-                            $fondo_bloqueado = $esta_cerrado ? 'background-color: #eeeeee; cursor: not-allowed; color: #777 !important;' : 'background: transparent;';
+                            $fondo_bloqueado = $esta_cerrado
+                                ? 'background-color: #eeeeee; cursor: not-allowed; color: #777 !important;'
+                                : (($es_cerrado_bd && $esta_autorizado)
+                                    ? 'background-color: #fcf8e3; box-shadow: inset 0 0 0 1px #f39c12;'
+                                    : 'background: transparent;');
+
                             $total_insumos = count($a['insumos']);
 
                             $suma_insumos_num = 0;
@@ -403,14 +418,27 @@ function armarEstructuraCuantitativa($db, $id_periodo_lectivo, $id_paralelo, $id
 
         while ($a = $db->fetch_object($res_aporte)) {
             $hasAportes = true;
-            $sql_cierre = "SELECT ap_estado FROM sw_aporte_paralelo_cierre WHERE id_aporte_evaluacion = {$a->id_aporte_evaluacion} AND id_paralelo = {$id_paralelo}";
+            $sql_cierre = "SELECT ap_fecha_cierre, ap_estado 
+                             FROM sw_aporte_paralelo_cierre 
+                            WHERE id_aporte_evaluacion = {$a->id_aporte_evaluacion} 
+                              AND id_paralelo = {$id_paralelo}";
             $res_cierre = $db->consulta($sql_cierre);
             $dat_cierre = $db->fetch_object($res_cierre);
-            $estado_final = isset($dat_cierre->ap_estado) ? $dat_cierre->ap_estado : 'A';
 
-            if ($estado_final !== 'C') {
-                $periodoCerrado = false;
-                $todosLosAportesCerradosAnual = false;
+            $fecha_cierre_str = $dat_cierre->ap_fecha_cierre ?? null;
+            $estado_final     = $dat_cierre->ap_estado ?? 'A';
+
+            if ($fecha_cierre_str) {
+                $fecha_cierre = new DateTime($fecha_cierre_str);
+                $hoy = new DateTime();
+
+                if ($hoy > $fecha_cierre && $estado_final === 'A') {
+                    $estado_final = 'C';
+                    $db->consulta("UPDATE sw_aporte_paralelo_cierre 
+                                      SET ap_estado = 'C' 
+                                    WHERE id_aporte_evaluacion = {$a->id_aporte_evaluacion} 
+                                      AND id_paralelo = {$id_paralelo}");
+                }
             }
 
             $aporte_item = ['id' => $a->id_aporte_evaluacion, 'nombre' => $a->ap_nombre, 'tipo' => $a->id_tipo_aporte, 'ponderacion' => (float)$a->ap_ponderacion, 'estado' => $estado_final, 'insumos' => []];
@@ -577,6 +605,13 @@ function generarTablaCuantitativa($db, $estructura, $res_estudiantes, $cache_not
             }
 
             $nro = 1;
+            $cache_autorizaciones = [];
+            $res_auth = $db->consulta("SELECT id_estudiante, id_aporte_evaluacion FROM sw_autorizacion WHERE id_paralelo = $id_paralelo");
+            if ($res_auth) {
+                while ($au = $db->fetch_object($res_auth)) {
+                    $cache_autorizaciones[(int)$au->id_estudiante][(int)$au->id_aporte_evaluacion] = true;
+                }
+            }
             while ($est = $db->fetch_object($res_estudiantes)):
                 $id_est = $est->id_estudiante;
                 $suma_promedios_periodos = 0;
@@ -603,10 +638,17 @@ function generarTablaCuantitativa($db, $estructura, $res_estudiantes, $cache_not
 
                         // 2. RECORRER APORTES (Parciales de este Trimestre)
                         foreach ($p['aportes'] as $a):
-                            $estado_aporte = isset($a['estado']) ? strtoupper(trim($a['estado'])) : 'A';
-                            $esta_cerrado   = ($estado_aporte === 'C');
-                            $disabled       = $esta_cerrado ? 'disabled' : '';
-                            $fondo          = $esta_cerrado ? 'background-color: #eeeeee; cursor: not-allowed;' : 'background: transparent;';
+                            $estado_aporte   = isset($a['estado']) ? strtoupper(trim($a['estado'])) : 'A';
+                            $es_cerrado_bd   = ($estado_aporte === 'C');
+                            $esta_autorizado = isset($cache_autorizaciones[(int)$id_est][(int)$a['id']]);
+                            $esta_cerrado    = ($es_cerrado_bd && !$esta_autorizado);
+
+                            $disabled = $esta_cerrado ? 'disabled' : '';
+                            $fondo    = $esta_cerrado
+                                ? 'background-color: #eeeeee; cursor: not-allowed;'
+                                : (($es_cerrado_bd && $esta_autorizado)
+                                    ? 'background-color: #fcf8e3; box-shadow: inset 0 0 0 1px #f39c12;'
+                                    : 'background: transparent;');
 
                             $factor = ($a['ponderacion'] > 1) ? ($a['ponderacion'] / 100) : $a['ponderacion'];
 

@@ -80,6 +80,7 @@ class CalificacionController extends Controller
         $datos = $this->calificacionModel->obtenerEstudiantesYNotas($idParalelo, $idAsignatura, $idTipoAsignatura);
         $estudiantes = $datos['estudiantes'];
         $cacheNotas  = $datos['notas'];
+        $cacheAutorizaciones = $datos['autorizaciones'] ?? [];
 
         if (empty($estudiantes)) {
             return "false";
@@ -95,6 +96,7 @@ class CalificacionController extends Controller
             'estructura',
             'estudiantes',
             'cacheNotas',
+            'cacheAutorizaciones',
             'idRubricaSupletorio'
         ));
     }
