@@ -13,7 +13,7 @@ SELECT m.id_menu, p.pe_nombre AS perfil, m.mnu_texto, m.mnu_enlace FROM sw_menu 
 --INSERT INTO m VALUES(280, 'Autoridad', 'Autorizar', 'autorizar/index.php');
 --INSERT INTO m VALUES(201, 'Autoridad', 'Malla Curricular', 'malla_curricular/index.php');
 --INSERT INTO m VALUES(202, 'Autoridad', 'Distributivo', 'distributivo/index.php');
-INSERT INTO m VALUES(264, NULL, 'Definir Horario', 'horario_def/index.php');
+-- INSERT INTO m VALUES(264, NULL, 'Definir Horario', 'horario_def/index.php');
 INSERT INTO m VALUES(130, 'Autoridad', 'Definir Horario Semanal', 'horarios/view_horario_tablero.php');
 INSERT INTO m VALUES(195, 'Autoridad', 'Definir Inasistencias', 'inasistencias/index2.php');
 INSERT INTO m VALUES(246, NULL, 'Parciales', 'calificaciones/reporte_parciales_autoridad.php');

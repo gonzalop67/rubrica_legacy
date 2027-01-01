@@ -29,6 +29,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
+use App\Controllers\Autoridad\HorarioSemanalController;
 use App\Controllers\Docente\AsistenciaDocenteController;
 use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
@@ -520,6 +521,14 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('aportes', [AutorizarController::class, 'aportesPorParalelo']);
             Route::post('estudiantes', [AutorizarController::class, 'estudiantes']);
             Route::post('actualizar', [AutorizarController::class, 'actualizarEstado']);
+        });
+
+        Route::group(['prefix' => 'horario-semanal'], function () {
+            Route::get('/', [HorarioSemanalController::class, 'index']);
+            Route::post('horas', [HorarioSemanalController::class, 'horas']);
+            Route::post('tablero', [HorarioSemanalController::class, 'cargarTablero']);
+            Route::post('asociar', [HorarioSemanalController::class, 'asociar']);
+            Route::post('eliminar-celda', [HorarioSemanalController::class, 'eliminarCelda']);
         });
     });
 
