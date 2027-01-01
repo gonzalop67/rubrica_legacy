@@ -30,6 +30,7 @@ use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
 use App\Controllers\Autoridad\HorarioSemanalController;
+use App\Controllers\Autoridad\InasistenciaController;
 use App\Controllers\Docente\AsistenciaDocenteController;
 use App\Controllers\Docente\CalificacionController;
 use App\Controllers\Docente\DocenteInsumosController;
@@ -529,6 +530,15 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
             Route::post('tablero', [HorarioSemanalController::class, 'cargarTablero']);
             Route::post('asociar', [HorarioSemanalController::class, 'asociar']);
             Route::post('eliminar-celda', [HorarioSemanalController::class, 'eliminarCelda']);
+        });
+
+        Route::group(['prefix' => 'definir-inasistencias'], function () {
+            Route::get('/', [InasistenciaController::class, 'index']);
+            Route::get('listar', [InasistenciaController::class, 'listar']);
+            Route::get(':id/edit', [InasistenciaController::class, 'show']);
+            Route::post('/', [InasistenciaController::class, 'store']);
+            Route::post(':id/update', [InasistenciaController::class, 'update']);
+            Route::post(':id/delete', [InasistenciaController::class, 'destroy']);
         });
     });
 
