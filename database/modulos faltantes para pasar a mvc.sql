@@ -19,7 +19,8 @@ SELECT m.id_menu, p.pe_nombre AS perfil, m.mnu_texto, m.mnu_enlace FROM sw_menu 
 -- INSERT INTO m VALUES(246, NULL, 'Parciales', 'calificaciones/reporte_parciales_autoridad.php');
 -- INSERT INTO m VALUES(134, 'Autoridad', 'Sub Periodo', 'calificaciones/view_reporte_sub_periodo_autoridad.php');
 -- INSERT INTO m VALUES(135, 'Autoridad', 'Periodo Lectivo', 'calificaciones/view_promedios_anuales_autoridad.php');
-INSERT INTO m VALUES(247, NULL, 'Lista de docentes', 'autoridad/lista_docentes.php');
+-- INSERT INTO m VALUES(247, NULL, 'Lista de docentes', 'autoridad/lista_docentes.php');
+-- INSERT INTO m VALUES(215, 'Autoridad', 'Horarios de clase', 'autoridad/horario_clases.php');
 
 INSERT INTO m VALUES(179, NULL, 'Parciales', 'calificaciones/reporte_parciales.php');
 INSERT INTO m VALUES(180, NULL, 'Sub Periodos', 'calificaciones/procesar_promedios.php');
@@ -41,7 +42,7 @@ INSERT INTO m VALUES(189, NULL, 'Reportes', '#');
 INSERT INTO m VALUES(200, 'Administrador', 'Períodos Lectivos', 'periodos_lectivos/view_panel.php');
 INSERT INTO m VALUES(207, 'Autoridad', 'Aprobados por Paralelo', 'estadisticas/aprobados_paralelo.php');
 
-INSERT INTO m VALUES(215, 'Autoridad', 'Horarios de clase', 'autoridad/horario_clases.php');
+
 INSERT INTO m VALUES(278, 'Autoridad', 'Asistencia', 'autoridad/view_asistencia.php');
 
 INSERT INTO m VALUES(67, 'Docente', 'Supletorios', 'calificaciones/supletorios2.php');

@@ -29,6 +29,7 @@ use App\Controllers\Admin\TipoAporteController;
 use App\Controllers\Admin\TipoPeriodoController;
 use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
+use App\Controllers\Autoridad\HorarioClasesController;
 use App\Controllers\Autoridad\HorarioSemanalController;
 use App\Controllers\Autoridad\InasistenciaController;
 use App\Controllers\Autoridad\ListaDocentesController;
@@ -163,6 +164,11 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
     Route::group(['prefix' => 'lista-docentes'], function () {
         Route::get('/', [ListaDocentesController::class, 'index']);
         Route::post('listar', [ListaDocentesController::class, 'listarPorParalelo']);
+    });
+
+    Route::group(['prefix' => 'horarios-clase'], function () {
+        Route::get('/', [HorarioClasesController::class, 'index']);
+        Route::post('consultar', [HorarioClasesController::class, 'consultar']);
     });
 
     // ---------------------------------------------------------------------
