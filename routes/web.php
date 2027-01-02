@@ -31,6 +31,7 @@ use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
 use App\Controllers\Autoridad\HorarioSemanalController;
 use App\Controllers\Autoridad\InasistenciaController;
+use App\Controllers\Autoridad\ReporteAnualAutoridadController;
 use App\Controllers\Autoridad\ReporteParcialAutoridadController;
 use App\Controllers\Autoridad\ReporteSubPeriodoAutoridadController;
 use App\Controllers\Docente\AsistenciaDocenteController;
@@ -555,6 +556,11 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::group(['prefix' => 'reporte-subperiodo-autoridad'], function () {
             Route::get('/', [ReporteSubPeriodoAutoridadController::class, 'index']);
             Route::post('excel', [ReporteSubPeriodoAutoridadController::class, 'exportarExcel']);
+        });
+
+        Route::group(['prefix' => 'reporte-anual-autoridad'], function () {
+            Route::get('/', [ReporteAnualAutoridadController::class, 'index']);
+            Route::post('excel', [ReporteAnualAutoridadController::class, 'exportarExcel']);
         });
     });
 
