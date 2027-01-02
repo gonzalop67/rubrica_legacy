@@ -18,12 +18,13 @@ SELECT m.id_menu, p.pe_nombre AS perfil, m.mnu_texto, m.mnu_enlace FROM sw_menu 
 -- INSERT INTO m VALUES(195, 'Autoridad', 'Definir Inasistencias', 'inasistencias/index2.php');
 -- INSERT INTO m VALUES(246, NULL, 'Parciales', 'calificaciones/reporte_parciales_autoridad.php');
 -- INSERT INTO m VALUES(134, 'Autoridad', 'Sub Periodo', 'calificaciones/view_reporte_sub_periodo_autoridad.php');
-INSERT INTO m VALUES(135, 'Autoridad', 'Periodo Lectivo', 'calificaciones/view_promedios_anuales_autoridad.php');
+-- INSERT INTO m VALUES(135, 'Autoridad', 'Periodo Lectivo', 'calificaciones/view_promedios_anuales_autoridad.php');
+INSERT INTO m VALUES(247, NULL, 'Lista de docentes', 'autoridad/lista_docentes.php');
 
 INSERT INTO m VALUES(179, NULL, 'Parciales', 'calificaciones/reporte_parciales.php');
 INSERT INTO m VALUES(180, NULL, 'Sub Periodos', 'calificaciones/procesar_promedios.php');
 
-INSERT INTO m VALUES(247, NULL, 'Lista de docentes', 'autoridad/lista_docentes.php');
+
 INSERT INTO m VALUES(268, NULL, 'Ingresar Asistencia', 'tutores/view_asistencia.php');
 INSERT INTO m VALUES(239, NULL, 'Parciales', 'calificaciones/view_index.php');
 INSERT INTO m VALUES(242, NULL, 'Períodos de Evaluación', 'periodos_evaluacion/view_index.php');

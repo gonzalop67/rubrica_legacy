@@ -31,6 +31,7 @@ use App\Controllers\Admin\UserController;
 use App\Controllers\Autoridad\AutorizarController;
 use App\Controllers\Autoridad\HorarioSemanalController;
 use App\Controllers\Autoridad\InasistenciaController;
+use App\Controllers\Autoridad\ListaDocentesController;
 use App\Controllers\Autoridad\ReporteAnualAutoridadController;
 use App\Controllers\Autoridad\ReporteParcialAutoridadController;
 use App\Controllers\Autoridad\ReporteSubPeriodoAutoridadController;
@@ -159,8 +160,10 @@ Route::group(['middleware' => [$authMiddleware, $permissionMiddleware]], functio
         Route::post(':id/delete', [HorarioDefController::class, 'destroy']);
     });
 
-
-
+    Route::group(['prefix' => 'lista-docentes'], function () {
+        Route::get('/', [ListaDocentesController::class, 'index']);
+        Route::post('listar', [ListaDocentesController::class, 'listarPorParalelo']);
+    });
 
     // ---------------------------------------------------------------------
     // B. PERFIL: ADMINISTRADOR (Seguridad, Estructura Académica y Mallas)
